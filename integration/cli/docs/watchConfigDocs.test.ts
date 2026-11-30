@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { kind, type WatchCfg } from "kubernetes-fluent-client";
 import { Event } from "../../../src/lib/enums";
 import type { Binding } from "../../../src/lib/types";
@@ -23,6 +23,10 @@ vi.mock("../../../src/lib/telemetry/metrics", () => ({ metricsCollector: {} }));
 const settings = getRuntimeWatchSettings();
 const content = fs.readFileSync(customizationDocsPath, "utf-8");
 const docs = getWatchConfigDocs(content);
+let defaults: WatchCfg;
+beforeAll(async () => {
+  defaults = await captureConfig();
+});
 
 async function captureConfig(overrides: Record<string, string> = {}): Promise<WatchCfg> {
   // watchCfg is initialized at module load. Clear ambient configuration before every import.
@@ -59,14 +63,13 @@ afterEach(() => {
 });
 
 describe("Watch configuration documentation", () => {
-  it("matches supported runtime names and effective defaults in both directions", async () => {
-    assertWatchConfigParity(docs, settings, await captureConfig());
+  it("matches supported runtime names and effective defaults in both directions", () => {
+    assertWatchConfigParity(docs, settings, defaults);
   });
 
   it.each(docs)("passes the $name environment override to KFC", async doc => {
     const setting = settings.find(setting => setting.name === doc.name);
     expect(setting, `Unsupported documented watch setting: ${doc.name}`).toBeDefined();
-    const defaults = await captureConfig();
     const override = doc.defaultValue + 17;
     const configured = await captureConfig({ [doc.name]: String(override) });
     expect(configured, `${doc.name} must change only watchCfg.${setting!.key}`).toStrictEqual({
@@ -75,36 +78,29 @@ describe("Watch configuration documentation", () => {
     });
   });
 
-  it("rejects the obsolete retry name and identifies the missing resync setting", async () => {
-    const stale = getWatchConfigDocs(
+  it.each([
+    [
+      "obsolete name",
       content.replace("PEPR_RESYNC_DELAY_SECONDS", "PEPR_RETRY_DELAY_SECONDS"),
-    );
-    const defaults = await captureConfig();
-    expect(() => assertWatchConfigParity(stale, settings, defaults)).toThrow(
       "Unsupported documented watch setting: PEPR_RETRY_DELAY_SECONDS",
-    );
-    expect(() => assertWatchConfigParity(stale, settings, defaults)).toThrow(
+    ],
+    [
+      "missing setting",
+      content.replace("PEPR_RESYNC_DELAY_SECONDS", "PEPR_RETRY_DELAY_SECONDS"),
       "Missing documented watch setting: PEPR_RESYNC_DELAY_SECONDS",
-    );
-  });
-
-  it("rejects the former ten-second resync default", async () => {
-    const stale = getWatchConfigDocs(
-      content
-        .split("\n")
-        .map(line =>
-          line.includes("PEPR_RESYNC_DELAY_SECONDS") ? line.replace('"5"', '"10"') : line,
-        )
-        .join("\n"),
-    );
-    const defaults = await captureConfig();
-    expect(() => assertWatchConfigParity(stale, settings, defaults)).toThrow(
+    ],
+    [
+      "ten-second default",
+      content.replace(/(PEPR_RESYNC_DELAY_SECONDS.*)"5"/, '$1"10"'),
       "PEPR_RESYNC_DELAY_SECONDS: documented default 10, runtime default 5",
+    ],
+  ])("rejects %s", (_label, stale, error) => {
+    expect(() => assertWatchConfigParity(getWatchConfigDocs(stale), settings, defaults)).toThrow(
+      error,
     );
   });
 
-  it("rejects missing and duplicate documentation rows", async () => {
-    const defaults = await captureConfig();
+  it("rejects missing and duplicate documentation rows", () => {
     expect(() => assertWatchConfigParity(docs.slice(1), settings, defaults)).toThrow(
       `Missing documented watch setting: ${docs[0].name}`,
     );
@@ -120,14 +116,11 @@ describe("Watch configuration table parsing", () => {
     expect(docs.map(doc => doc.name)).not.toContain("PEPR_RECONCILE_STRATEGY");
   });
 
-  it("rejects a missing section", () => {
-    expect(() => getWatchConfigDocs("")).toThrow("Documentation section");
-  });
-
-  it("rejects an empty table", () => {
-    expect(() => getWatchConfigDocs("## Customizing Watch Configuration\n")).toThrow(
-      "table is empty",
-    );
+  it.each([
+    ["", "Documentation section"],
+    ["## Customizing Watch Configuration\n", "table is empty"],
+  ])("rejects an absent section or table: %s", (invalid, error) => {
+    expect(() => getWatchConfigDocs(invalid)).toThrow(error);
   });
 
   it("identifies rows without a parseable default", () => {
