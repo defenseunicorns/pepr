@@ -7,11 +7,19 @@ on:
   # enable manual run via GitHub UI
   workflow_dispatch:
 
-  # validate Helm values documentation when related docs or generators change
+  # validate documentation when related docs, runtime settings, or generators change
   pull_request:
     paths:
       - "docs/user-guide/customization.md"
-      - "integration/cli/docs/helmValuesDocs*.ts"
+      - "docs/user-guide/pepr-cli.md"
+      - "integration/cli/docs/**"
+      - "src/cli.ts"
+      - "src/cli/**"
+      - "src/lib/processors/watch-processor.ts"
+      - "config/vitest.integration.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/docs.yml"
       - "src/lib/assets/yaml/overridesFile.ts"
       - "src/lib/assets/assets.ts"
 
@@ -31,7 +39,7 @@ on:
   #   types: [published]
 
 jobs:
-  validate-helm-values-docs:
+  validate-docs:
     runs-on: ubuntu-latest
 
     steps:
@@ -42,12 +50,13 @@ jobs:
           node-version: 26
           cache: "npm"
       - run: npm ci
-      - run: npx vitest run --config=config/vitest.integration.config.ts integration/cli/docs/helmValuesDocs.test.ts
+      - run: npm run gen-data-json
+      - run: npm run test:docs
 
   build:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    needs: validate-helm-values-docs
+    needs: validate-docs
 
     # makes environment secrets available to job steps
     environment: prod

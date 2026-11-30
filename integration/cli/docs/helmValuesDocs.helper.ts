@@ -24,14 +24,14 @@ export function getHelmValuesDocs(): HelmValueDoc[] {
   return bodyRows.map(parseHelmValuesRow);
 }
 
-function getSection(content: string, heading: string): string {
+export function getSection(content: string, heading: string): string {
   const start = content.indexOf(heading);
   if (start === -1) {
     throw new Error(`Documentation section '${heading}' not found.`);
   }
 
   const sectionStart = start + heading.length;
-  const nextHeading = content.slice(sectionStart).search(/\n###+\s/);
+  const nextHeading = content.slice(sectionStart).search(/\n##+\s/);
   return nextHeading === -1
     ? content.slice(sectionStart)
     : content.slice(sectionStart, sectionStart + nextHeading);
