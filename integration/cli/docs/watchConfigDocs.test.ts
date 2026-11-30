@@ -77,36 +77,37 @@ describe("Watch configuration documentation", () => {
       [setting!.key]: override,
     });
   });
+});
 
+// Negative cases use fixed fixtures so coordinated runtime/docs updates remain valid.
+const fixture = `## Customizing Watch Configuration
+| Field | Description | Example Values |
+| --- | --- | --- |
+| \`PEPR_RESYNC_DELAY_SECONDS\` | Resync delay | default: \`"5"\` |
+`;
+const fixtureDocs = getWatchConfigDocs(fixture);
+const fixtureSettings = [{ name: "PEPR_RESYNC_DELAY_SECONDS", key: "resyncDelaySec" }];
+const fixtureDefaults = { resyncDelaySec: 5 };
+
+describe("Watch configuration parity regressions", () => {
   it.each([
     [
-      "obsolete name",
-      content.replace("PEPR_RESYNC_DELAY_SECONDS", "PEPR_RETRY_DELAY_SECONDS"),
-      "Unsupported documented watch setting: PEPR_RETRY_DELAY_SECONDS",
+      "obsolete retry name",
+      fixture.replace("PEPR_RESYNC_DELAY_SECONDS", "PEPR_RETRY_DELAY_SECONDS"),
     ],
-    [
-      "missing setting",
-      content.replace("PEPR_RESYNC_DELAY_SECONDS", "PEPR_RETRY_DELAY_SECONDS"),
-      "Missing documented watch setting: PEPR_RESYNC_DELAY_SECONDS",
-    ],
-    [
-      "ten-second default",
-      content.replace(/(PEPR_RESYNC_DELAY_SECONDS.*)"5"/, '$1"10"'),
-      "PEPR_RESYNC_DELAY_SECONDS: documented default 10, runtime default 5",
-    ],
-  ])("rejects %s", (_label, stale, error) => {
-    expect(() => assertWatchConfigParity(getWatchConfigDocs(stale), settings, defaults)).toThrow(
-      error,
-    );
+    ["ten-second default", fixture.replace('"5"', '"10"')],
+  ])("rejects %s", (_label, stale) => {
+    expect(() =>
+      assertWatchConfigParity(getWatchConfigDocs(stale), fixtureSettings, fixtureDefaults),
+    ).toThrow();
   });
 
-  it("rejects missing and duplicate documentation rows", () => {
-    expect(() => assertWatchConfigParity(docs.slice(1), settings, defaults)).toThrow(
-      `Missing documented watch setting: ${docs[0].name}`,
-    );
-    expect(() => assertWatchConfigParity([...docs, docs[0]], settings, defaults)).toThrow(
-      `Duplicate watch setting: ${docs[0].name}`,
-    );
+  it.each([
+    ["missing", []],
+    ["duplicate", [...fixtureDocs, ...fixtureDocs]],
+    ["unsupported", [...fixtureDocs, { name: "PEPR_UNSUPPORTED", defaultValue: 5 }]],
+  ])("identifies %s settings in its diff", (_label, rows) => {
+    expect(() => assertWatchConfigParity(rows, fixtureSettings, fixtureDefaults)).toThrow("PEPR_");
   });
 });
 
@@ -124,9 +125,9 @@ describe("Watch configuration table parsing", () => {
   });
 
   it("identifies rows without a parseable default", () => {
-    const malformed = content.replace('default: `"300"`', "default: unknown");
+    const malformed = fixture.replace('default: `"5"`', "default: unknown");
     expect(() => getWatchConfigDocs(malformed)).toThrow(
-      /Invalid watch configuration documentation row:.*PEPR_LAST_SEEN_LIMIT_SECONDS/,
+      /Invalid watch configuration documentation row:.*PEPR_RESYNC_DELAY_SECONDS/,
     );
   });
 });

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import ts from "typescript";
+import assert from "node:assert/strict";
 import { getSection } from "./helmValuesDocs.helper";
 
 export const watchProcessorPath = "src/lib/processors/watch-processor.ts";
@@ -73,22 +74,8 @@ export function assertWatchConfigParity(
   settings: WatchSetting[],
   defaults: Record<string, unknown>,
 ): void {
-  const errors: string[] = [];
-  const seen = new Set<string>();
-  for (const doc of docs) {
-    if (seen.has(doc.name)) errors.push(`Duplicate watch setting: ${doc.name}`);
-    seen.add(doc.name);
-    const setting = settings.find(setting => setting.name === doc.name);
-    if (!setting) {
-      errors.push(`Unsupported documented watch setting: ${doc.name}`);
-    } else if (doc.defaultValue !== defaults[setting.key]) {
-      errors.push(
-        `${doc.name}: documented default ${doc.defaultValue}, runtime default ${defaults[setting.key]}`,
-      );
-    }
-  }
-  for (const setting of settings) {
-    if (!seen.has(setting.name)) errors.push(`Missing documented watch setting: ${setting.name}`);
-  }
-  if (errors.length) throw new Error(errors.join("\n"));
+  const byName = (left: { name: string }, right: { name: string }): number =>
+    left.name.localeCompare(right.name);
+  const expected = settings.map(({ name, key }) => ({ name, defaultValue: defaults[key] }));
+  assert.deepStrictEqual([...docs].sort(byName), expected.sort(byName));
 }
