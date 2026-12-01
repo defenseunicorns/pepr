@@ -21,8 +21,7 @@ vi.mock("../../../src/lib/telemetry/logger", () => ({
 vi.mock("../../../src/lib/telemetry/metrics", () => ({ metricsCollector: {} }));
 
 const settings = getRuntimeWatchSettings();
-const content = fs.readFileSync(customizationDocsPath, "utf-8");
-const docs = getWatchConfigDocs(content);
+const docs = getWatchConfigDocs(fs.readFileSync(customizationDocsPath, "utf-8"));
 let defaults: WatchCfg;
 beforeAll(async () => {
   defaults = await captureConfig();
@@ -30,8 +29,8 @@ beforeAll(async () => {
 
 async function captureConfig(overrides: Record<string, string> = {}): Promise<WatchCfg> {
   // watchCfg is initialized at module load. Clear ambient configuration before every import.
-  for (const name of Object.keys(process.env).filter(name => name.startsWith("PEPR_"))) {
-    vi.stubEnv(name, undefined);
+  for (const name of Object.keys(process.env)) {
+    if (name.startsWith("PEPR_")) vi.stubEnv(name, undefined);
   }
   for (const [name, value] of Object.entries(overrides)) vi.stubEnv(name, value);
   vi.resetModules();
@@ -58,9 +57,7 @@ async function captureConfig(overrides: Record<string, string> = {}): Promise<Wa
   return { ...watch.mock.calls[0][1] };
 }
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
+afterEach(() => vi.unstubAllEnvs());
 
 describe("Watch configuration documentation", () => {
   it("matches supported runtime names and effective defaults in both directions", () => {
@@ -91,18 +88,8 @@ const fixtureDefaults = { resyncDelaySec: 5 };
 
 describe("Watch configuration parity regressions", () => {
   it.each([
-    [
-      "obsolete retry name",
-      fixture.replace("PEPR_RESYNC_DELAY_SECONDS", "PEPR_RETRY_DELAY_SECONDS"),
-    ],
-    ["ten-second default", fixture.replace('"5"', '"10"')],
-  ])("rejects %s", (_label, stale) => {
-    expect(() =>
-      assertWatchConfigParity(getWatchConfigDocs(stale), fixtureSettings, fixtureDefaults),
-    ).toThrow();
-  });
-
-  it.each([
+    ["obsolete retry name", [{ ...fixtureDocs[0], name: "PEPR_RETRY_DELAY_SECONDS" }]],
+    ["ten-second default", [{ ...fixtureDocs[0], defaultValue: 10 }]],
     ["missing", []],
     ["duplicate", [...fixtureDocs, ...fixtureDocs]],
     ["unsupported", [...fixtureDocs, { name: "PEPR_UNSUPPORTED", defaultValue: 5 }]],
@@ -112,22 +99,22 @@ describe("Watch configuration parity regressions", () => {
 });
 
 describe("Watch configuration table parsing", () => {
-  it("stops before other customization tables", () => {
-    expect(docs.map(doc => doc.name)).not.toContain("PEPR_KEEP_ALIVE_TIMEOUT_MS");
-    expect(docs.map(doc => doc.name)).not.toContain("PEPR_RECONCILE_STRATEGY");
-  });
+  it.each(["PEPR_KEEP_ALIVE_TIMEOUT_MS", "PEPR_RECONCILE_STRATEGY"])(
+    "excludes %s from other customization tables",
+    name => {
+      expect(docs.map(doc => doc.name)).not.toContain(name);
+    },
+  );
 
   it.each([
-    ["", "Documentation section"],
-    ["## Customizing Watch Configuration\n", "table is empty"],
-  ])("rejects an absent section or table: %s", (invalid, error) => {
-    expect(() => getWatchConfigDocs(invalid)).toThrow(error);
-  });
-
-  it("identifies rows without a parseable default", () => {
-    const malformed = fixture.replace('default: `"5"`', "default: unknown");
-    expect(() => getWatchConfigDocs(malformed)).toThrow(
+    ["absent section", "", "Documentation section"],
+    ["absent table", "## Customizing Watch Configuration\n", "table is empty"],
+    [
+      "unparseable default",
+      fixture.replace('default: `"5"`', "default: unknown"),
       /Invalid watch configuration documentation row:.*PEPR_RESYNC_DELAY_SECONDS/,
-    );
+    ],
+  ])("rejects %s", (_label, input, error) => {
+    expect(() => getWatchConfigDocs(input)).toThrow(error);
   });
 });

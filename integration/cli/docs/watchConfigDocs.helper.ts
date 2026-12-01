@@ -28,9 +28,7 @@ export function getWatchConfigDocs(content: string): WatchSettingDoc[] {
   });
 }
 
-// Discover names/keys, never defaults, from the configuration actually passed to KFC.
-// Only watchCfg is in scope: reconcile strategy is documented in its own table.
-// No watchCfg environment settings are intentionally excluded.
+// Discover every watchCfg environment name/key; capture defaults separately at runtime.
 export function getRuntimeWatchSettings(): WatchSetting[] {
   const source = ts.createSourceFile(
     watchProcessorPath,
@@ -41,31 +39,28 @@ export function getRuntimeWatchSettings(): WatchSetting[] {
   const declarations = source.statements
     .filter(ts.isVariableStatement)
     .flatMap(statement => [...statement.declarationList.declarations]);
-  const config = declarations.find(declaration => declaration.name.getText(source) === "watchCfg");
+  const config = declarations.find(declaration => declaration.name.getText() === "watchCfg");
   if (!config?.initializer || !ts.isObjectLiteralExpression(config.initializer)) {
     throw new Error("Cannot discover watchCfg; update the watch documentation test discovery.");
   }
   return config.initializer.properties.map(property => {
-    if (!ts.isPropertyAssignment(property)) {
-      throw new Error(`Unsupported watchCfg property: ${property.getText(source)}`);
-    }
+    assert(
+      ts.isPropertyAssignment(property),
+      `Unsupported watchCfg property: ${property.getText()}`,
+    );
     const names = new Set<string>();
     const visit = (node: ts.Node): void => {
-      if (
-        ts.isPropertyAccessExpression(node) &&
-        node.expression.getText(source) === "process.env"
-      ) {
+      if (ts.isPropertyAccessExpression(node) && node.expression.getText() === "process.env") {
         names.add(node.name.text);
       }
       ts.forEachChild(node, visit);
     };
     visit(property.initializer);
-    if (names.size !== 1) {
-      throw new Error(
-        `Expected one environment setting for watchCfg.${property.name.getText(source)}`,
-      );
-    }
-    return { name: [...names][0], key: property.name.getText(source) };
+    assert(
+      names.size === 1,
+      `Expected one environment setting for watchCfg.${property.name.getText()}`,
+    );
+    return { name: [...names][0], key: property.name.getText() };
   });
 }
 
