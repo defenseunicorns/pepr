@@ -2,12 +2,14 @@
 
 ## [2.0.8](https://github.com/defenseunicorns/pepr/compare/v2.0.7...v2.0.8) (2026-11-19)
 
+
 ### Bug Fixes
 
 * **ci:** authenticate soak image builds to Chainguard ([#3429](https://github.com/defenseunicorns/pepr/issues/3429)) ([f1716b6](https://github.com/defenseunicorns/pepr/commit/f1716b68c4b0ff2f6c6fe80e18384fcbb324db33))
 * **ci:** disable attestations for UDS smoke image ([#3458](https://github.com/defenseunicorns/pepr/issues/3458)) ([6ba4e1c](https://github.com/defenseunicorns/pepr/commit/6ba4e1c1a63e7689aea56c91b3bf96394a42e421))
 * **ci:** pin repaired examples harness and run checks on PR stacks ([#3459](https://github.com/defenseunicorns/pepr/issues/3459)) ([f73eb93](https://github.com/defenseunicorns/pepr/commit/f73eb9387ef26cff1ff6efcfc1537f0e1db00ef1))
 * decoding null values in secrets ([#3456](https://github.com/defenseunicorns/pepr/issues/3456)) ([e069f84](https://github.com/defenseunicorns/pepr/commit/e069f846c8a3868af30894c75adc845562d0efe8))
+
 
 ### Dependencies
 
@@ -46,6 +48,7 @@
 
 ## [2.0.7](https://github.com/defenseunicorns/pepr/compare/v2.0.6...v2.0.7) (2026-10-26)
 
+
 ### Dependencies
 
 * **deps:** bump body-parser from 2.3.0 to 2.4.0 ([#3422](https://github.com/defenseunicorns/pepr/issues/3422)) ([f85bcdf](https://github.com/defenseunicorns/pepr/commit/f85bcdf723f91ea889bd1206908b12456960dfe2))
@@ -53,10 +56,12 @@
 
 ## [2.0.6](https://github.com/defenseunicorns/pepr/compare/v2.0.5...v2.0.6) (2026-10-23)
 
+
 ### Bug Fixes
 
 * **ci:** align UDS smoke KFC with candidate Pepr ([#3419](https://github.com/defenseunicorns/pepr/issues/3419)) ([0279d66](https://github.com/defenseunicorns/pepr/commit/0279d665a60dbb5e8948abd9b28a3315224a7574))
 * **ci:** verify provenance after release publishing completes ([#3409](https://github.com/defenseunicorns/pepr/issues/3409)) ([b7e26c3](https://github.com/defenseunicorns/pepr/commit/b7e26c34050f5810ff4f7b4c1133acb472315c83))
+
 
 ### Dependencies
 
@@ -70,6 +75,7 @@
 
 ## [2.0.5](https://github.com/defenseunicorns/pepr/compare/v2.0.4...v2.0.5) (2026-10-21)
 
+
 ### Bug Fixes
 
 * integration test version check ([#3407](https://github.com/defenseunicorns/pepr/issues/3407)) ([999ec2a](https://github.com/defenseunicorns/pepr/commit/999ec2a276479aeb2427954dac2467e5850a2db3))
@@ -79,6 +85,7 @@
 * Update kubernetes-fluent-client to 3.12.5
 
 ## [2.0.4](https://github.com/defenseunicorns/pepr/compare/v2.0.3...v2.0.4) (2026-10-20)
+
 
 ### Dependencies
 
@@ -115,13 +122,16 @@
 
 ## [2.0.3](https://github.com/defenseunicorns/pepr/compare/v2.0.2...v2.0.3) (2026-09-18)
 
+
 ### Bug Fixes
 
 * **cli:** warn when using admin RBAC ([#3353](https://github.com/defenseunicorns/pepr/issues/3353)) ([801351a](https://github.com/defenseunicorns/pepr/commit/801351ae62a6baf17818e2ea1fb611b3fefbff6e))
 
+
 ### Documentation
 
 * add release provenance guidance ([#3343](https://github.com/defenseunicorns/pepr/issues/3343)) ([f9e2735](https://github.com/defenseunicorns/pepr/commit/f9e27354fb20278da9c2d5e56d4f18ee3f19d2e0))
+
 
 ### Dependencies
 
@@ -134,15 +144,18 @@
 
 ## [2.0.2](https://github.com/defenseunicorns/pepr/compare/v2.0.1...v2.0.2) (2026-09-15)
 
+
 ### Bug Fixes
 
 * **ci:** migrate provenance to GitHub artifact attestations ([#3339](https://github.com/defenseunicorns/pepr/issues/3339)) ([3095cfc](https://github.com/defenseunicorns/pepr/commit/3095cfcc233b93ed95b81fe65ddc60b455f34993))
 * **ci:** publish npm releases with trusted publishing ([#3330](https://github.com/defenseunicorns/pepr/issues/3330)) ([a31d3f3](https://github.com/defenseunicorns/pepr/commit/a31d3f39fa8a45c49309ad326102136385105bc6))
 * **ci:** replace ORAS installers with setup action ([#3338](https://github.com/defenseunicorns/pepr/issues/3338)) ([0573d98](https://github.com/defenseunicorns/pepr/commit/0573d981222906784e06b4ad312139f28df29fbc))
 
+
 ### Code Refactoring
 
 * **ci:** reuse the release package across registries ([#3340](https://github.com/defenseunicorns/pepr/issues/3340)) ([45cae4f](https://github.com/defenseunicorns/pepr/commit/45cae4f7d53b6e2ddec6b77e302ab5cc328657ae))
+
 
 ### Dependencies
 
@@ -153,11 +166,13 @@
 
 ## [2.0.1](https://github.com/defenseunicorns/pepr/compare/v2.0.0...v2.0.1) (2026-09-09)
 
+
 ### Bug Fixes
 
 * consume KFC watcher types from package root ([#3307](https://github.com/defenseunicorns/pepr/issues/3307)) ([eb70997](https://github.com/defenseunicorns/pepr/commit/eb709974750ed24c4d551ec35c9fdd6d05cc76a1))
 * **dependabot:** use Chainguard pull-token credentials ([#3324](https://github.com/defenseunicorns/pepr/issues/3324)) ([ca1be71](https://github.com/defenseunicorns/pepr/commit/ca1be714d191d8c3845e7f6a15d6c613dcae140f))
 * **deps:** use patch-package to allow update of @types/node to 26.2.0 ([#3282](https://github.com/defenseunicorns/pepr/issues/3282)) ([0113880](https://github.com/defenseunicorns/pepr/commit/0113880c2366355d90ea0bf7137cad6634a115ac))
+
 
 ### Dependencies
 
@@ -194,6 +209,7 @@
 
 ## [2.0.0](https://github.com/defenseunicorns/pepr/compare/v1.3.0...v2.0.0) (2026-08-12)
 
+
 ### ⚠ BREAKING CHANGES
 
 * remove pepr format ([#3176](https://github.com/defenseunicorns/pepr/issues/3176))
@@ -202,14 +218,17 @@
 
 * expose all probe properties with Kubernetes defaults ([#3247](https://github.com/defenseunicorns/pepr/issues/3247)) ([af340a7](https://github.com/defenseunicorns/pepr/commit/af340a73f7b6943e305ddff1cb50a37ed6d5437d))
 
+
 ### Bug Fixes
 
 * clarify that --registry-info supports bare hostnames ([#3196](https://github.com/defenseunicorns/pepr/issues/3196)) ([ba0fae9](https://github.com/defenseunicorns/pepr/commit/ba0fae9a41a473af0b53158f606405ca2f98c852))
 * remove pepr format ([#3176](https://github.com/defenseunicorns/pepr/issues/3176)) ([d77e288](https://github.com/defenseunicorns/pepr/commit/d77e288448cbe36173cf165f7d158338b7658694))
 
+
 ### Documentation
 
 * add doctest for helm chart values ([#3253](https://github.com/defenseunicorns/pepr/issues/3253)) ([33bb9a4](https://github.com/defenseunicorns/pepr/commit/33bb9a4a3a56dbc05ac629f2ff1350013a028635))
+
 
 ### Dependencies
 
@@ -260,14 +279,17 @@
 
 ## [1.3.0](https://github.com/defenseunicorns/pepr/compare/v1.2.2...v1.3.0) (2026-07-22)
 
+
 ### Features
 
 * add configurable/overridable startup probes to deployments ([#3192](https://github.com/defenseunicorns/pepr/issues/3192)) ([a36402c](https://github.com/defenseunicorns/pepr/commit/a36402c83cbed5ab6280cbe136c9ed2238b5832d))
+
 
 ### Bug Fixes
 
 * **ci:** exclude generated CHANGELOG.md from markdownlint ([#3215](https://github.com/defenseunicorns/pepr/issues/3215)) ([7bdea92](https://github.com/defenseunicorns/pepr/commit/7bdea9258be1f5e57bf3a60536b6108fa5cbc252))
 * pin @types/node and add fast-uri override for CVE remediation ([#3210](https://github.com/defenseunicorns/pepr/issues/3210)) ([24bdee1](https://github.com/defenseunicorns/pepr/commit/24bdee1cb4790ddb83c00b8c396073f83fce0f42))
+
 
 ### Dependencies
 
