@@ -4,9 +4,9 @@
 # Used to build Controller image
 # In this file, we delete the *.ts intentionally
 # Any other changes to Dockerfile should be reflected in Publish
-FROM cgr.dev/defenseunicorns.com/node:26-dev@sha256:9950a0113898ede02573a489dc46c780f4483d3c737106b5881bc44cf1563dda AS build-image
+FROM cgr.dev/defenseunicorns.com/node:26-dev@sha256:74ba8f53ae125f15a42d5cd6e8c09d79eedbc2b7a89c46b460d54251bd29591c AS build-image
 
-FROM cgr.dev/defenseunicorns.com/node:26-slim@sha256:f72c12efc22aebf46d5762ff959bac29f3c00452b4542f3f711093f18b3de965 AS base-image
+FROM cgr.dev/defenseunicorns.com/node:26-slim@sha256:19978bdabdceb43276e039b28870adfda1bc3a347f27d6e56aff7761fef33982 AS base-image
 
 FROM build-image AS build
 
