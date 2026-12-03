@@ -75,12 +75,12 @@
     "@types/json-pointer": "1.0.34",
     "@types/json-schema": "7.0.15",
     "@types/ms": "2.1.0",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@types/node-forge": "1.3.14",
     "@types/readable-stream": "4.0.25",
     "@types/urijs": "1.19.26",
     "@types/ws": "8.18.2",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
     "fast-check": "4.11.0",
     "husky": "9.1.7",
     "js-yaml": "5.5.0",
@@ -92,7 +92,7 @@
     "shellcheck": "4.1.0",
     "tsx": "4.23.15",
     "undici": "8.13.1",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "@types/prompts": "^2.4.9",
