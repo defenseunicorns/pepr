@@ -92,7 +92,7 @@
     "shellcheck": "4.1.0",
     "tsx": "4.23.15",
     "undici": "8.13.1",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "@types/prompts": "^2.4.9",
