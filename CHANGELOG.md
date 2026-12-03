@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.0.9](https://github.com/defenseunicorns/pepr/compare/v2.0.8...v2.0.9) (2026-12-03)
+
+
+### Documentation
+
+* correct the watch resync delay setting ([#3476](https://github.com/defenseunicorns/pepr/issues/3476)) ([d93a409](https://github.com/defenseunicorns/pepr/commit/d93a409a24a11f8ccf1a884bf7d568da090cd6d9))
+
+
+### Dependencies
+
+* bump the actions-minor-patch group across 1 directory with 6 updates ([#3480](https://github.com/defenseunicorns/pepr/issues/3480)) ([15b9a99](https://github.com/defenseunicorns/pepr/commit/15b9a99f2b3569af67a23d9ea62cab3a62202b67))
+* bump the actions-minor-patch group with 4 updates ([#3487](https://github.com/defenseunicorns/pepr/issues/3487)) ([7086345](https://github.com/defenseunicorns/pepr/commit/708634578cb012acce223482897627e0b1c65ae8))
+* bump the codeql-action group with 4 updates ([#3488](https://github.com/defenseunicorns/pepr/issues/3488)) ([50ed72b](https://github.com/defenseunicorns/pepr/commit/50ed72b4e4959798e6305bbe45c114846c24d121))
+* **deps-dev:** bump the development-dependencies group across 1 directory with 4 updates ([#3486](https://github.com/defenseunicorns/pepr/issues/3486)) ([b4c200e](https://github.com/defenseunicorns/pepr/commit/b4c200e953012da7edefddfbe5661bfe97c1151b))
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 in the npm-security group across 1 directory ([#3489](https://github.com/defenseunicorns/pepr/issues/3489)) ([bf4357b](https://github.com/defenseunicorns/pepr/commit/bf4357b21158eb82ebbc8c573958cbecc04c5cd1))
+* **deps:** bump kubernetes-fluent-client from 3.12.7 to 3.12.8 ([#3493](https://github.com/defenseunicorns/pepr/issues/3493)) ([691eaff](https://github.com/defenseunicorns/pepr/commit/691eaffe5000256a13878c87844bcdf27d4c32da))
+* **deps:** bump the npm-security group across 1 directory with 2 updates ([#3491](https://github.com/defenseunicorns/pepr/issues/3491)) ([7c04982](https://github.com/defenseunicorns/pepr/commit/7c04982282f262ae7c8b0cc656b35e398f988d9b))
+* **deps:** bump the production-dependencies group across 1 directory with 4 updates ([#3469](https://github.com/defenseunicorns/pepr/issues/3469)) ([423ffde](https://github.com/defenseunicorns/pepr/commit/423ffded4e79f0d6f27d2cbdc03c4f691cdfba3e))
+* **deps:** bump the production-dependencies group with 3 updates ([#3485](https://github.com/defenseunicorns/pepr/issues/3485)) ([e6cc9b2](https://github.com/defenseunicorns/pepr/commit/e6cc9b26309df42c0cd1765ce18f92da6bee006c))
+* **docker:** bump defenseunicorns.com/node in / ([#3473](https://github.com/defenseunicorns/pepr/issues/3473)) ([2c7999e](https://github.com/defenseunicorns/pepr/commit/2c7999eaed31eb173e2a7f21f63d8d984981a12e))
+* **docker:** bump defenseunicorns.com/node in / ([#3475](https://github.com/defenseunicorns/pepr/issues/3475)) ([7d3f2c6](https://github.com/defenseunicorns/pepr/commit/7d3f2c6d10f1c04d928c02872d1ab21b3d027554))
+* **docker:** bump defenseunicorns.com/node in / ([#3484](https://github.com/defenseunicorns/pepr/issues/3484)) ([9cd7882](https://github.com/defenseunicorns/pepr/commit/9cd78822b3c5dbc0c9dd1f12e21ee4a44033b02e))
+* **docker:** bump defenseunicorns.com/node in / ([#3490](https://github.com/defenseunicorns/pepr/issues/3490)) ([3ae0f22](https://github.com/defenseunicorns/pepr/commit/3ae0f222f7d7712cfd514c8cd009d23776a07a15))
+* **docker:** bump defenseunicorns.com/node in / ([#3492](https://github.com/defenseunicorns/pepr/issues/3492)) ([ab020c1](https://github.com/defenseunicorns/pepr/commit/ab020c1e35307081bc6a5cbfb610a504afd82007))
+* upgrade ESLint stack to patched minimatch ([#3471](https://github.com/defenseunicorns/pepr/issues/3471)) ([7ec1d4f](https://github.com/defenseunicorns/pepr/commit/7ec1d4f83c398e1fa944b9c95de247993fdeca09))
+
 ## [2.0.8](https://github.com/defenseunicorns/pepr/compare/v2.0.7...v2.0.8) (2026-11-19)
 
 
