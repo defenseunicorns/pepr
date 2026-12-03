@@ -77,6 +77,9 @@ Please follow the coding conventions and style used in the project. Use ESLint a
 - Do not use emoji in logs or comments, as it can be distracting and is not consistent with the project's style.
 
 Package manifest checks use `npm-package-json-lint` with rules in `config/.npmpackagejsonlintrc.cjs`.
+The root manifest follows the linter's [built-in property order](https://npmpackagejsonlint.org/docs/rules/package-json-properties/prefer-property-order), with alphabetically sorted scripts and dependency sections.
+Use exact versions for `dependencies` and `devDependencies`; when converting a range, use the version already resolved in `package-lock.json`.
+Keep `peerDependencies` as compatibility ranges so consumers can use compatible versions.
 
 ### Git Hooks
 
