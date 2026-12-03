@@ -4,8 +4,6 @@ permissions: read-all
 on:
   merge_group:
   pull_request:
-    branches:
-      - main
     paths-ignore:
     - "LICENSE"
     - "CODEOWNERS"
@@ -24,7 +22,7 @@ jobs:
       id-token: write # Required by chainguard-dev/setup-chainctl step
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit
 
@@ -38,7 +36,7 @@ jobs:
         run: echo "PEPR=${GITHUB_WORKSPACE}/pepr" >> "$GITHUB_ENV"
 
       - name: setup node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: "npm"
@@ -50,11 +48,14 @@ jobs:
           npm ci
 
       - name: Login to Chainguard
-        uses: chainguard-dev/setup-chainctl@2cddd35a2f120d9973e58094dc6878c93cf58c28 # v0.5.1
+        uses: chainguard-dev/setup-chainctl@bfe7503a12660737d9d66d02d2610a399d804316 # v0.6.0
         with:
           identity: ${{ secrets.CHAINGUARD_IDENTITY }}
 
       - name: build pepr image
+        env:
+          # Zarf's local image importer requires a single manifest in the Docker export.
+          BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
         run: |
           cd "$PEPR"
           npm run build:image
@@ -74,14 +75,14 @@ jobs:
           docker image save --output "$PEPR_TAR" pepr:dev
 
       - name: upload image tar artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pepr-img.tar
           path: pepr-img.tar
           retention-days: 1
 
       - name: upload pepr tgz artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pepr-0.0.0-development.tgz
           path: pepr-0.0.0-development.tgz
@@ -94,7 +95,7 @@ jobs:
       - pepr-build
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit
 
@@ -107,7 +108,7 @@ jobs:
         run: echo "UDS_CORE=${GITHUB_WORKSPACE}/uds-core" >> "$GITHUB_ENV"
 
       - name: setup node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: "npm"
@@ -168,5 +169,8 @@ jobs:
       - name: uds run
         run: |
           cd "$UDS_CORE"
-          npm install "$PEPR_TGZ" 
+          # Align UDS's KFC pin with candidate Pepr; see docs/contribute/contributor-guide.md#uds-smoke-test.
+          KFC_VERSION=$(tar -xOf "$PEPR_TGZ" package/package.json |
+            node -pe 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).dependencies["kubernetes-fluent-client"]')
+          npm install --save-exact "$PEPR_TGZ" "kubernetes-fluent-client@$KFC_VERSION"
           PEPR_CUSTOM_IMAGE="pepr:dev" uds run slim-dev

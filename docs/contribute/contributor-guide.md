@@ -72,8 +72,11 @@ Please follow the coding conventions and style used in the project. Use ESLint a
 
 - Check formatting: `npm run format:check`
 - Fix formatting: `npm run format:fix`
+- Check the root `package.json`: `npm run format:package` (also included in `npm run format:check` and CI).
 - If regex is used, provide a link to regex101.com with an explanation of the regex pattern.
 - Do not use emoji in logs or comments, as it can be distracting and is not consistent with the project's style.
+
+Package manifest checks use `npm-package-json-lint` with rules in `config/.npmpackagejsonlintrc.cjs`.
 
 ### Git Hooks
 
@@ -84,6 +87,22 @@ Please follow the coding conventions and style used in the project. Use ESLint a
   - You can opt-in to using the pre-push hook by setting `PEPR_HOOK_OPT_IN=1` as an environment variable.
 
 ## Automated Workflows
+
+### UDS Smoke Test
+
+The [UDS smoke workflow](https://github.com/defenseunicorns/pepr/blob/main/.github/workflows/uds.yml) builds the candidate Pepr library and controller image, then tests them against UDS Core with `uds run slim-dev`.
+
+The three projects share this dependency relationship:
+
+- [Kubernetes Fluent Client (KFC)](https://github.com/defenseunicorns/kubernetes-fluent-client) provides Kubernetes API clients and resource watchers.
+- Pepr depends on KFC and exposes KFC types through its APIs.
+- [UDS Core](https://github.com/defenseunicorns/uds-core) uses Pepr to build its operator and policies, and also depends directly on KFC.
+
+Different KFC pins in Pepr and UDS Core can install two versions of KFC. Their watcher classes contain private members, so TypeScript can reject a UDS watcher passed to a Pepr API even when the public types look compatible.
+
+For smoke testing, the workflow reads KFC's version from the candidate Pepr tarball and installs that KFC version alongside candidate Pepr in the temporary UDS checkout. It saves both dependencies and the lockfile because `slim-dev` runs `npm ci` again. These changes stay in the CI checkout; UDS Core does not need a dependency-update PR before Pepr can test a new KFC version.
+
+The normal dependency upgrade order is KFC first, then Pepr, then UDS Core. After Pepr adopts and releases a KFC update, UDS Core can update its Pepr and direct KFC dependencies together. The smoke test validates candidate Pepr against current UDS source with aligned KFC dependencies; it does not establish compatibility with UDS Core's unchanged dependency pins.
 
 ### Grype Suppression Audit
 
