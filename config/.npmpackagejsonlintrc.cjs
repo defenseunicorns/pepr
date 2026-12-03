@@ -33,9 +33,12 @@ module.exports = {
     // Keep this off to avoid patching the dependency; re-enable after an upstream fix.
     "no-duplicate-properties": "off",
     "no-repeated-dependencies": "error",
+    "prefer-absolute-version-dependencies": "error",
+    "prefer-absolute-version-devDependencies": "error",
     "prefer-alphabetical-dependencies": "error",
     "prefer-alphabetical-devDependencies": "error",
     "prefer-alphabetical-peerDependencies": "error",
     "prefer-alphabetical-scripts": "error",
+    "prefer-property-order": ["error", []],
   },
 };
