@@ -21,15 +21,6 @@ Pepr 3.0.0 will retire the `-registry1` / Iron Bank publishing and testing path 
 
 Repository release and nightly scripts publish to GHCR and UDS only. Publishing in the external `repo1.dso.mil/dsop/opensource/defenseunicorns/pepr/controller` project remains unverified; retirement must be coordinated with its owners. Track that confirmation and downstream migration in [#3499](https://github.com/defenseunicorns/pepr/issues/3499).
 
-### Manual CI configuration cleanup
-
-When the removal takes effect, and after checking for consumers outside this repository:
-
-- Delete the `IRON_BANK_ROBOT_USERNAME` and `IRON_BANK_ROBOT_PASSWORD` GitHub Actions secrets at their configured repository, environment, or organization scope if no longer used; revoke the associated robot credentials with the registry owner. Their only tracked consumers are the Iron Bank E2E workflow/setup action scheduled for removal. Keep them while those consumers remain active. Do not remove organization-wide secrets still used by other repositories.
-- Remove any required status checks or ruleset entries associated with `E2E - Pepr Excellent Examples - IronBank AMD Image`, `Iron Bank AMD Image E2E Test Setup`, or the `Iron Bank AMD <example>` matrix jobs. These GitHub settings are not removed by deleting workflow YAML.
-- Disable external Iron Bank publishing schedules, hooks, and credentials with the external project owners, and migrate downstream `-registry1` jobs/image references. Do not assume that removing this repository's integration stops an external publisher.
-
-Retain `CHAINGUARD_IDENTITY`, `UDS_REGISTRY_USERNAME`, `UDS_REGISTRY_PASSWORD`, and nightly npm authentication: the supported paths still reference them. No tracked Iron Bank-specific Actions configuration variable was found; the candidates above are secrets and external settings requiring manual verification.
 
 ---
 
