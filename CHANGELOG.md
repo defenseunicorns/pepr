@@ -1,12 +1,12 @@
 # Changelog
 
-## Upcoming Iron Bank retirement in Pepr 3.0.0
+## Unreleased
 
-**Advance notice:** Pepr 3.0.0 will retire the `-registry1` / Iron Bank integration and remove `pepr build --registry "Iron Bank"`. The documented choice remains available in 2.x. Removing it changes the public CLI contract and requires a major release under [SemVer §8](https://semver.org/#spec-item-8); this removal will ship in 3.0.0, rather than a 2.x minor or patch release.
+### Breaking Changes
 
-Before upgrading, remove the option to select the default upstream image, or replace it with `--custom-image` pointing to your chosen image, then rebuild and redeploy manifests. The retained flavors will be `-upstream` and `-unicorn`, with existing `v<version>` tags in separate GHCR/UDS repositories. Default builds and custom image/registry behavior will stay unchanged. See the [migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) and [manual CI cleanup](infra-agnostic-artifact-distribution.md#manual-ci-configuration-cleanup). ([#3499](https://github.com/defenseunicorns/pepr/issues/3499))
+**Release impact: Pepr 3.0.0 required.** Removing the documented `pepr build --registry "Iron Bank"` value breaks the public CLI contract: commands accepted in 2.x will fail argument validation. [SemVer §8](https://semver.org/#spec-item-8) requires a major version increment for incompatible public API changes, with minor and patch reset to zero. Release this removal in 3.0.0, rather than a 2.x minor or patch release. Default builds, `--registry GitHub`, `--custom-image`, and `--registry-info` retain their behavior.
 
-This documentation notice changes no runtime behavior or release version. Existing deployments and published artifacts remain unchanged.
+* Retire the `-registry1` / Iron Bank integration and `pepr build --registry "Iron Bank"`. Supported flavors are `-upstream` and `-unicorn`, with `v<version>` image tags in separate GHCR/UDS repositories. Remove the retired option to use upstream, or select an image with `--custom-image`, then rebuild and redeploy manifests. See the [migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) and [retirement follow-up](infra-agnostic-artifact-distribution.md#iron-bank-retirement). This CLI removal requires a breaking-change release; existing releases and published artifacts remain unchanged. ([#3499](https://github.com/defenseunicorns/pepr/issues/3499))
 
 ## [2.0.9](https://github.com/defenseunicorns/pepr/compare/v2.0.8...v2.0.9) (2026-12-03)
 

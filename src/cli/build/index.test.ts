@@ -115,6 +115,20 @@ describe("build CLI command", () => {
     expect(process.env.PEPR_CUSTOM_BUILD_NAME).toBeUndefined();
   });
 
+  it.each([[], ["--registry", "GitHub"]])(
+    "uses the GitHub controller image for %j",
+    async (...args) => {
+      await runProgramWithArgs(args);
+      expect(generateYamlAndWriteToDisk).toHaveBeenCalledWith(
+        expect.objectContaining({
+          assets: expect.objectContaining({
+            image: "ghcr.io/defenseunicorns/pepr/controller:vsome version",
+          }),
+        }),
+      );
+    },
+  );
+
   it("does not warn when scoped RBAC is generated", async () => {
     await runProgramWithArgs(["--rbac-mode", "scoped"]);
 
@@ -145,8 +159,8 @@ describe("build CLI command", () => {
       name: "registry",
       shortFlag: "-r",
       longFlag: "--registry",
-      enumValues: ["GitHub", "Iron Bank"],
-      invalidEnumValues: ["github", "iron bank"],
+      enumValues: ["GitHub"],
+      invalidEnumValues: ["github", "iron bank", "Iron Bank"],
     },
     {
       name: "rbac-mode",
@@ -227,7 +241,7 @@ describe("build CLI command", () => {
     [
       {
         option: "--registry",
-        optionValue: "Iron Bank",
+        optionValue: "GitHub",
         conflict: "--registry-info",
         conflictValue: "value",
       },
