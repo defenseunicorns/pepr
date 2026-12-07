@@ -1,5 +1,13 @@
 # Changelog
 
+## Upcoming Iron Bank retirement in Pepr 3.0.0
+
+**Advance notice:** Pepr 3.0.0 will retire the `-registry1` / Iron Bank integration and remove `pepr build --registry "Iron Bank"`. The documented choice remains available in 2.x. Removing it changes the public CLI contract and requires a major release under [SemVer §8](https://semver.org/#spec-item-8); this removal will ship in 3.0.0, rather than a 2.x minor or patch release.
+
+Before upgrading, remove the option to select the default upstream image, or replace it with `--custom-image` pointing to your chosen image, then rebuild and redeploy manifests. The retained flavors will be `-upstream` and `-unicorn`, with existing `v<version>` tags in separate GHCR/UDS repositories. Default builds and custom image/registry behavior will stay unchanged. See the [migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) and [manual CI cleanup](infra-agnostic-artifact-distribution.md#manual-ci-configuration-cleanup). ([#3499](https://github.com/defenseunicorns/pepr/issues/3499))
+
+This documentation notice changes no runtime behavior or release version. Existing deployments and published artifacts remain unchanged.
+
 ## [2.0.9](https://github.com/defenseunicorns/pepr/compare/v2.0.8...v2.0.9) (2026-12-03)
 
 

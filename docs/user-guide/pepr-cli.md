@@ -43,6 +43,24 @@ Build a Pepr Module for deployment.
 
 Create a [zarf.yaml](https://zarf.dev) and K8s manifest for the current module. This includes everything needed to deploy Pepr and the current module into production environments.
 
+### Controller image flavors
+
+> [!WARNING]
+> **Advance notice — retirement in Pepr 3.0.0:** the documented `--registry "Iron Bank"` choice remains available in 2.x and will be removed in 3.0.0. Removing it changes the public CLI contract and requires a major release under [SemVer §8](https://semver.org/#spec-item-8). Commands using this choice will fail argument validation in 3.0.0. Migrate affected commands before upgrading. This notice changes no runtime behavior or release version.
+
+Starting with Pepr 3.0.0, the supported build/test flavors will be `-upstream` and `-unicorn`. These names identify workflows and commands, not image tag suffixes. Both use `v<version>` tags in separate repositories:
+
+- **Upstream (default)**: `ghcr.io/defenseunicorns/pepr/controller:v<version>`; omit `--registry` or use `--registry GitHub`.
+- **Unicorn**: `ghcr.io/defenseunicorns/pepr/private/controller:v<version>`; select it with `--custom-image` and configure registry authentication as needed.
+
+For example, replacing `<version>` with your Pepr package version:
+
+```bash
+npx pepr build --custom-image ghcr.io/defenseunicorns/pepr/private/controller:v<version>
+```
+
+The `-registry1` / Iron Bank path will be retired in Pepr 3.0.0. Until then, the 2.x CLI continues to accept `--registry "Iron Bank"` and select the registry1 controller image. Before upgrading to 3.0.0, remove `--registry "Iron Bank"` from build commands to use the default upstream image, or replace it with `--custom-image` pointing to your chosen image. Rebuild and redeploy module manifests, and update image mirrors, pull secrets, and downstream CI references as needed. Existing published images and previously generated manifests are not removed. See [artifact distribution](../../infra-agnostic-artifact-distribution.md) for mirror locations and retirement follow-up.
+
 When building with `--zarf chart`, Pepr sets the chart `releaseName` in the generated `zarf.yaml` to the module name, such as `pepr-<module-uuid>`. If `--custom-name` is provided, Pepr uses that custom name for the Zarf component, chart name, ServiceMonitors, and chart `releaseName`.
 
 ```yaml
