@@ -21,7 +21,6 @@ Pepr 3.0.0 will retire the `-registry1` / Iron Bank publishing and testing path 
 
 Repository release and nightly scripts publish to GHCR and UDS only. Publishing in the external `repo1.dso.mil/dsop/opensource/defenseunicorns/pepr/controller` project remains unverified; retirement must be coordinated with its owners. Track that confirmation and downstream migration in [#3499](https://github.com/defenseunicorns/pepr/issues/3499).
 
-
 ---
 
 ## Fallback Distribution Strategy
