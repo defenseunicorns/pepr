@@ -63,4 +63,53 @@ describe("createWebhookYaml", () => {
     expect(result).toContain("{{- if .Values.admission.webhookLabels }}");
     expect(result).toContain("{{- toYaml .Values.admission.webhookLabels | nindent 4 }}");
   });
+
+  it("only replaces failurePolicy and timeoutSeconds keys without corrupting path or caBundle", () => {
+    const path = "/mutate/3e34bf2f7b968d8f316477d3534a1a75d8d9f52e3ed467dca7dc710d225990eaFail";
+    const caBundle = "LS0tLS1CRUdJTiFail10IgnoreQ0VSVElGSUNBVEUtLS0tLQ==";
+    const webhookWithCollisions = new kind.MutatingWebhookConfiguration();
+    webhookWithCollisions.apiVersion = "admissionregistration.k8s.io/v1";
+    webhookWithCollisions.kind = "MutatingWebhookConfiguration";
+    webhookWithCollisions.metadata = { name: "pepr-static-test" };
+    webhookWithCollisions.webhooks = [
+      {
+        ...webhookConfiguration.webhooks![0],
+        clientConfig: {
+          caBundle,
+          service: {
+            name: "pepr-static-test",
+            namespace: "pepr-system",
+            path,
+          },
+        },
+        failurePolicy: "Fail",
+        timeoutSeconds: 10,
+      },
+    ];
+
+    const result = createWebhookYaml(
+      "pepr-static-test",
+      { ...moduleConfig, onError: "reject", webhookTimeout: 10 },
+      webhookWithCollisions,
+    );
+
+    expect(result).toContain(path);
+    expect(result).toContain(`caBundle: ${caBundle}`);
+    expect(result).toContain("failurePolicy: {{ .Values.admission.failurePolicy }}");
+    expect(result).toContain("timeoutSeconds: {{ .Values.admission.webhookTimeout }}");
+
+    const ignoreResult = createWebhookYaml(
+      "pepr-static-test",
+      { ...moduleConfig, onError: "ignore", webhookTimeout: undefined },
+      {
+        ...webhookWithCollisions,
+        webhooks: [{ ...webhookWithCollisions.webhooks![0], failurePolicy: "Ignore" }],
+      },
+    );
+
+    expect(ignoreResult).toContain(path);
+    expect(ignoreResult).toContain(`caBundle: ${caBundle}`);
+    expect(ignoreResult).toContain("failurePolicy: {{ .Values.admission.failurePolicy }}");
+    expect(ignoreResult).toContain("timeoutSeconds: {{ .Values.admission.webhookTimeout }}");
+  });
 });
