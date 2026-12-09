@@ -21,12 +21,12 @@ export function createWebhookYaml(
   const replacements = [
     { search: name, replace: "{{ .Values.uuid }}" },
     {
-      search: config.onError === "reject" ? "Fail" : "Ignore",
-      replace: "{{ .Values.admission.failurePolicy }}",
+      search: `failurePolicy: ${config.onError === "reject" ? "Fail" : "Ignore"}`,
+      replace: "failurePolicy: {{ .Values.admission.failurePolicy }}",
     },
     {
-      search: `${config.webhookTimeout}` || "10",
-      replace: "{{ .Values.admission.webhookTimeout }}",
+      search: `timeoutSeconds: ${config.webhookTimeout ?? 10}`,
+      replace: "timeoutSeconds: {{ .Values.admission.webhookTimeout }}",
     },
     {
       search: "metadata:\n  name: {{ .Values.uuid }}",
