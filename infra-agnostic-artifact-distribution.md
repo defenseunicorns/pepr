@@ -3,7 +3,23 @@
 We currently publish production artifacts to the following destinations:
 
 - **CLI and library**: Distributed via [npm](https://www.npmjs.com/package/pepr).
-- **Controller images**: Published to both [GitHub Container Registry (GHCR)](https://github.com/defenseunicorns/pepr/pkgs/container/pepr%2Fcontroller) and [Iron Bank](https://registry1.dso.mil/harbor/projects/3/repositories/opensource%2Fdefenseunicorns%2Fpepr%2Fcontroller/artifacts-tab).
+- **Controller images**: Published to GitHub Container Registry (GHCR) and the UDS registry in two supported flavors:
+
+| Flavor | GHCR image | UDS mirror |
+| --- | --- | --- |
+| `-upstream` | `ghcr.io/defenseunicorns/pepr/controller` | `registry.defenseunicorns.com/pepr-dev/controller` |
+| `-unicorn` | `ghcr.io/defenseunicorns/pepr/private/controller` | `registry.defenseunicorns.com/pepr-dev/private/controller` |
+
+Both flavors use `v<version>` tags for stable releases and `v<version>-nightly.<N>` tags for nightlies; the flavor name is not appended to the tag. The npm package is also mirrored as an OCI artifact at `registry.defenseunicorns.com/pepr-dev/npm/pepr:v<version>`.
+
+## Iron Bank retirement in Pepr 3.0.0
+
+> [!WARNING]
+> **Advance notice — retirement in Pepr 3.0.0.** The documented Iron Bank CLI choice remains available in 2.x and will be removed in 3.0.0. That removal breaks existing commands and requires a major release under [SemVer §8](https://semver.org/#spec-item-8). Notify module owners and downstream CI maintainers before release so they can migrate commands, image references, and credentials. Default image selection and retained upstream/Unicorn publishing will stay unchanged. This notice changes no runtime behavior or release version.
+
+Pepr 3.0.0 will retire the `-registry1` / Iron Bank publishing and testing path and remove `--registry "Iron Bank"`. The current 2.x CLI, Iron Bank E2E workflow, setup action, and build helper remain unchanged by this notice. Follow the [CLI migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) before upgrading. Previously published artifacts and historical ADRs remain available.
+
+Repository release and nightly scripts publish to GHCR and UDS only. Publishing in the external `repo1.dso.mil/dsop/opensource/defenseunicorns/pepr/controller` project remains unverified; retirement must be coordinated with its owners. Track that confirmation and downstream migration in [#3499](https://github.com/defenseunicorns/pepr/issues/3499).
 
 ---
 
