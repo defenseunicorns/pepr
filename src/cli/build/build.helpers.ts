@@ -71,7 +71,6 @@ interface ImageOptions {
   customImage?: string;
   registryInfo?: string;
   peprVersion?: string;
-  registry?: string;
 }
 /**
  * Assign image string
@@ -79,17 +78,13 @@ interface ImageOptions {
  * @returns image string
  */
 export function assignImage(imageOptions: ImageOptions): string {
-  const { customImage, registryInfo, peprVersion, registry } = imageOptions;
+  const { customImage, registryInfo, peprVersion } = imageOptions;
   if (customImage) {
     return customImage;
   }
 
   if (registryInfo) {
     return `${registryInfo}/custom-pepr-controller:${peprVersion}`;
-  }
-
-  if (registry) {
-    return checkIronBankImage(registry, "", peprVersion!);
   }
 
   return "";
@@ -139,20 +134,6 @@ export async function createOutputDirectory(outputDir: string): Promise<string> 
     console.error(`Error creating output directory: ${error.message}`);
     process.exit(1);
   }
-}
-
-/**
- * Check if the image is from Iron Bank and return the correct image
- * @param registry The registry of the image
- * @param image The image to check
- * @param peprVersion The version of the Pepr controller
- * @returns The image string
- * @example
- */
-export function checkIronBankImage(registry: string, image: string, peprVersion: string): string {
-  return registry === "Iron Bank"
-    ? `registry1.dso.mil/ironbank/opensource/defenseunicorns/pepr/controller:v${peprVersion}`
-    : image;
 }
 
 /**

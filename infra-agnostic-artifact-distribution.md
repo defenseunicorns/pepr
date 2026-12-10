@@ -12,14 +12,14 @@ We currently publish production artifacts to the following destinations:
 
 Both flavors use `v<version>` tags for stable releases and `v<version>-nightly.<N>` tags for nightlies; the flavor name is not appended to the tag. The npm package is also mirrored as an OCI artifact at `registry.defenseunicorns.com/pepr-dev/npm/pepr:v<version>`.
 
-## Iron Bank retirement in Pepr 3.0.0
+## Iron Bank retirement
 
 > [!WARNING]
-> **Advance notice — retirement in Pepr 3.0.0.** The documented Iron Bank CLI choice remains available in 2.x and will be removed in 3.0.0. That removal breaks existing commands and requires a major release under [SemVer §8](https://semver.org/#spec-item-8). Notify module owners and downstream CI maintainers before release so they can migrate commands, image references, and credentials. Default image selection and retained upstream/Unicorn publishing will stay unchanged. This notice changes no runtime behavior or release version.
+> **Release coordination: Pepr 3.0.0 required.** The documented Iron Bank CLI choice is part of the public interface. Removing it breaks existing 2.x commands and requires a major release under [SemVer §8](https://semver.org/#spec-item-8). Notify module owners and downstream CI maintainers before release so they can migrate commands, image references, and credentials. Default image selection and retained upstream/Unicorn publishing are unchanged.
 
-Pepr 3.0.0 will retire the `-registry1` / Iron Bank publishing and testing path and remove `--registry "Iron Bank"`. The current 2.x CLI, Iron Bank E2E workflow, setup action, and build helper remain unchanged by this notice. Follow the [CLI migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) before upgrading. Previously published artifacts and historical ADRs remain available.
+The `-registry1` / Iron Bank publishing and testing path is retired. Pepr no longer offers `--registry "Iron Bank"`; follow the [CLI migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) before upgrading. Previously published artifacts and historical ADRs remain available.
 
-Repository release and nightly scripts publish to GHCR and UDS only. Publishing in the external `repo1.dso.mil/dsop/opensource/defenseunicorns/pepr/controller` project remains unverified; retirement must be coordinated with its owners. Track that confirmation and downstream migration in [#3499](https://github.com/defenseunicorns/pepr/issues/3499).
+Repository release and nightly scripts publish to GHCR and UDS only. Retirement of publishing in the external `repo1.dso.mil/dsop/opensource/defenseunicorns/pepr/controller` project is not verified by this repository change and must be coordinated with its owners. Track that confirmation and downstream migration in [#3499](https://github.com/defenseunicorns/pepr/issues/3499).
 
 ---
 
