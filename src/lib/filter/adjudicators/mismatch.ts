@@ -108,7 +108,7 @@ export const metasMismatch = pipe(
               valMissing ? { [key]: value } :
                 valDiffers ? { [key]: value } :
                   {}
-        )
+        );
       })
       .reduce((acc, cur) => ({ ...acc, ...cur }), {});
 
