@@ -25,7 +25,6 @@ interface BuildOpts {
   customName?: string;
   customImage?: string;
   registryInfo?: string;
-  registry?: string;
   rbacMode?: string;
   timeout?: number;
   embed: boolean;
@@ -44,7 +43,6 @@ async function generateDeploymentAssets(
     customImage: opts.customImage,
     registryInfo: opts.registryInfo,
     peprVersion: cfg.pepr.peprVersion,
-    registry: opts.registry,
   });
 
   if (opts.timeout !== undefined) {
@@ -136,7 +134,7 @@ export default function (program: Command): void {
         "Container registry: Choose container registry for deployment manifests. Conflicts with --custom-image and --registry-info.",
       )
         .conflicts(["customImage", "registryInfo"])
-        .choices(["GitHub", "Iron Bank"]),
+        .choices(["GitHub"]),
     )
     .option(
       "-t, --timeout <seconds>",
