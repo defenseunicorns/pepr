@@ -5,9 +5,9 @@ import { expect, it, describe } from "vitest";
 import { kind, KubernetesObject, modelToGroupVersionKind } from "kubernetes-fluent-client";
 import * as fc from "fast-check";
 import { AdmissionRequestCreatePod, AdmissionRequestDeletePod } from "../../fixtures/loader";
-import { filterNoMatchReason, shouldSkipRequest } from "./filter";
+import { evaluateSkipRequest, filterNoMatchReason, shouldSkipRequest } from "./filter";
 import { Binding } from "../types";
-import { Event } from "../enums";
+import { Event, Operation } from "../enums";
 import {
   defaultBinding,
   defaultFilters,
@@ -484,6 +484,168 @@ describe("shouldSkipRequest", () => {
       expect(shouldSkipRequest(binding, pod, [])).toMatch(
         /Ignoring Admission Callback: Binding defines deletionTimestamp but Object does not carry it./,
       );
+    });
+  });
+});
+
+describe("evaluateSkipRequest", () => {
+  const createGenerateNamePodRequest = (
+    metadataOverrides: Partial<NonNullable<KubernetesObject["metadata"]>> = {},
+  ): AdmissionRequest => {
+    const pod = AdmissionRequestCreatePod();
+    return {
+      ...pod,
+      name: "",
+      object: {
+        ...pod.object,
+        metadata: {
+          ...pod.object.metadata,
+          name: undefined,
+          generateName: "demo-",
+          ...metadataOverrides,
+        },
+      },
+    };
+  };
+
+  it("flags skippedOnlyByUnassignedGenerateName for WithName mismatch on generateName CREATE", () => {
+    const binding = createBinding({
+      event: Event.CREATE,
+      filters: { name: "demo" },
+      callback,
+    });
+    const req = createGenerateNamePodRequest();
+
+    const result = evaluateSkipRequest(binding as Binding, req, []);
+
+    expect(result.reason).toBe(
+      "Ignoring Admission Callback: Binding defines name 'demo' but Object carries ''.",
+    );
+    expect(result.skippedOnlyByUnassignedGenerateName).toBe(true);
+  });
+
+  it("flags skippedOnlyByUnassignedGenerateName for WithNameRegex mismatch on generateName CREATE", () => {
+    const binding = createBinding({
+      event: Event.CREATE,
+      filters: { regexName: "^demo-" },
+      callback,
+    });
+    const req = createGenerateNamePodRequest({ name: "" });
+
+    const result = evaluateSkipRequest(binding as Binding, req, []);
+
+    expect(result.reason).toBe(
+      "Ignoring Admission Callback: Binding defines name regex '^demo-' but Object carries ''.",
+    );
+    expect(result.skippedOnlyByUnassignedGenerateName).toBe(true);
+  });
+
+  it("does not flag when kind mismatches alongside WithName and generateName", () => {
+    const binding = createBinding({
+      event: Event.CREATE,
+      kind: { group: "", version: "v1", kind: "ConfigMap" },
+      filters: { name: "demo" },
+      callback,
+    });
+    const req = createGenerateNamePodRequest();
+
+    const result = evaluateSkipRequest(binding as Binding, req, []);
+
+    expect(result.reason).toBe(
+      "Ignoring Admission Callback: Binding defines name 'demo' but Object carries ''.",
+    );
+    expect(result.skippedOnlyByUnassignedGenerateName).toBe(false);
+  });
+
+  it("does not flag when namespace is ignored alongside WithNameRegex and generateName", () => {
+    const binding = createBinding({
+      event: Event.CREATE,
+      filters: { regexName: "^demo-" },
+      callback,
+    });
+    const req = createGenerateNamePodRequest({ namespace: "kube-system" });
+
+    const result = evaluateSkipRequest(binding as Binding, req, [], ["kube-system"]);
+
+    expect(result.reason).not.toBe("");
+    expect(result.skippedOnlyByUnassignedGenerateName).toBe(false);
+  });
+
+  it("does not flag when metadata.name is empty and metadata.generateName is absent or blank", () => {
+    const binding = createBinding({
+      event: Event.CREATE,
+      filters: { name: "demo" },
+      callback,
+    });
+    const reqMissing = createGenerateNamePodRequest({ generateName: undefined });
+    const reqBlank = createGenerateNamePodRequest({ generateName: "   " });
+
+    expect(evaluateSkipRequest(binding as Binding, reqMissing, [])).toEqual({
+      reason: "Ignoring Admission Callback: Binding defines name 'demo' but Object carries ''.",
+      skippedOnlyByUnassignedGenerateName: false,
+    });
+    expect(evaluateSkipRequest(binding as Binding, reqBlank, [])).toEqual({
+      reason: "Ignoring Admission Callback: Binding defines name 'demo' but Object carries ''.",
+      skippedOnlyByUnassignedGenerateName: false,
+    });
+  });
+
+  it("does not flag when metadata.name is already set alongside metadata.generateName", () => {
+    const binding = createBinding({
+      event: Event.CREATE,
+      filters: { name: "demo" },
+      callback,
+    });
+    const req = createGenerateNamePodRequest({ name: "demo-xyz", generateName: "demo-" });
+
+    const result = evaluateSkipRequest(binding as Binding, req, []);
+
+    expect(result.reason).toBe(
+      "Ignoring Admission Callback: Binding defines name 'demo' but Object carries 'demo-xyz'.",
+    );
+    expect(result.skippedOnlyByUnassignedGenerateName).toBe(false);
+  });
+
+  it("does not flag on DELETE when req.object is undefined", () => {
+    const binding = createBinding({
+      event: Event.ANY,
+      filters: { name: "demo" },
+      callback,
+    });
+    const delPod = AdmissionRequestDeletePod();
+    const req: AdmissionRequest = {
+      ...delPod,
+      operation: Operation.DELETE,
+      object: undefined as unknown as KubernetesObject,
+      oldObject: {
+        ...delPod.oldObject,
+        metadata: {
+          ...delPod.oldObject?.metadata,
+          name: "",
+          generateName: "demo-",
+        },
+      },
+    };
+
+    const result = evaluateSkipRequest(binding as Binding, req, []);
+
+    expect(result.reason).not.toBe("");
+    expect(result.skippedOnlyByUnassignedGenerateName).toBe(false);
+  });
+
+  it("does not skip or flag when WithNameRegex matches an empty name on generateName CREATE", () => {
+    const binding = createBinding({
+      event: Event.CREATE,
+      filters: { regexName: ".*" },
+      callback,
+    });
+    const req = createGenerateNamePodRequest();
+
+    const result = evaluateSkipRequest(binding as Binding, req, []);
+
+    expect(result).toEqual({
+      reason: "",
+      skippedOnlyByUnassignedGenerateName: false,
     });
   });
 });
