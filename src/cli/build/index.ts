@@ -89,6 +89,40 @@ async function generateDeploymentAssets(
   return assets;
 }
 
+const isAlnum = (ch: string): boolean => (ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9");
+
+function isValidSegment(segment: string, extra: string): boolean {
+  return (
+    segment.length > 0 &&
+    isAlnum(segment[0]) &&
+    isAlnum(segment[segment.length - 1]) &&
+    [...segment].every(ch => isAlnum(ch) || extra.includes(ch))
+  );
+}
+
+function isValidPort(port: string): boolean {
+  const num = Number(port);
+  return (
+    port.length > 0 && [...port].every(ch => ch >= "0" && ch <= "9") && num >= 1 && num <= 65535
+  );
+}
+
+function isValidHostPart(hostPart: string, hasPath: boolean): boolean {
+  const [host, port, extra] = hostPart.split(":");
+  if (extra !== undefined || (port !== undefined && !isValidPort(port))) return false;
+  if (!hasPath && port === undefined && !host.includes(".")) return false;
+  return host.split(".").every(label => isValidSegment(label, "-"));
+}
+
+function isValidRegistryInfo(value: string): boolean {
+  if (!value || value !== value.toLowerCase()) return false;
+  const [hostPart, ...pathSegments] = value.split("/");
+  return (
+    isValidHostPart(hostPart, pathSegments.length > 0) &&
+    pathSegments.every(segment => isValidSegment(segment, "._-"))
+  );
+}
+
 export default function (program: Command): void {
   program
     .command("build")
@@ -146,7 +180,12 @@ export default function (program: Command): void {
         .choices(["manifest", "chart"])
         .default("manifest"),
     )
-    .action(async opts => {
+    .action(async (opts, command: Command) => {
+      if (opts.registryInfo !== undefined && !isValidRegistryInfo(opts.registryInfo)) {
+        command.error(
+          `error: option '-I, --registry-info <registry[/namespace]>' argument '${opts.registryInfo}' is invalid. Expected '<registry[/namespace]>' (e.g. docker.io/myuser, localhost:5000, registry.example.com).`,
+        );
+      }
       const outputDir = await createOutputDirectory(opts.output);
       const format = determineModuleFormat(resolve(process.cwd(), "package.json"));
 

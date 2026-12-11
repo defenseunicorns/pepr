@@ -292,6 +292,39 @@ describe("build CLI command", () => {
         expect(buildModule).toBeCalled();
         expect(handleCustomImageBuild).toBeCalled();
       });
+
+      it("should accept a bare hostname without port", async () => {
+        vi.spyOn(console, "info").mockImplementation(() => {});
+        await runProgramWithArgs([registryInfoFlag, "registry.example.com"]);
+        expect(buildModule).toBeCalled();
+        expect(handleCustomImageBuild).toBeCalled();
+      });
+
+      it.each([
+        "",
+        " ",
+        "docker.io/my user",
+        "https://docker.io/user",
+        "/docker.io/user",
+        "docker.io/user/",
+        "docker.io//user",
+        "docker.io\\user",
+        "user@docker.io/org",
+        "docker.io/user#tag",
+        "docker.io/user?query",
+        "localhost:abc",
+        "Docker.io/user",
+        "any-randomstring",
+      ])("should reject invalid registry-info '%s' before building", async invalidValue => {
+        await runProgramWithError([registryInfoFlag, invalidValue]);
+        expect(stderrSpy).toHaveBeenCalledWith(
+          expect.stringMatching(/error: option .*--registry-info.* is invalid/),
+        );
+        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(createOutputDirectory).not.toHaveBeenCalled();
+        expect(buildModule).not.toHaveBeenCalled();
+        expect(handleCustomImageBuild).not.toHaveBeenCalled();
+      });
     },
   );
 
