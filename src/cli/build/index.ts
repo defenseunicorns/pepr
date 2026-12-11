@@ -18,6 +18,7 @@ import {
 } from "./build.helpers";
 import { buildModule, BuildModuleReturn } from "./buildModule";
 import Log from "../../lib/telemetry/logger";
+import { isIPv6 } from "net";
 import { resolve } from "path";
 import { warnIfAdminRbac } from "../rbacModeWarning";
 
@@ -89,29 +90,42 @@ async function generateDeploymentAssets(
   return assets;
 }
 
-const isAlnum = (ch: string): boolean => (ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9");
-
-function isValidSegment(segment: string, extra: string): boolean {
-  return (
-    segment.length > 0 &&
-    isAlnum(segment[0]) &&
-    isAlnum(segment[segment.length - 1]) &&
-    [...segment].every(ch => isAlnum(ch) || extra.includes(ch))
-  );
-}
+// Docker distribution/reference grammar (lowercase):
+// - domainName: [a-z0-9] labels with internal hyphens, dot-separated
+// - pathComponent: [a-z0-9]+ separated by ".", "_", "__", or one or more "-"
+// - ipv6address: bracketed compressed/uncompressed IPv6 (no zone ID or IPv4-mapped)
+const DOMAIN_NAME_REGEX = /^[a-z0-9]+(?:-+[a-z0-9]+)*(?:\.[a-z0-9]+(?:-+[a-z0-9]+)*)*$/;
+const PATH_COMPONENT_REGEX = /^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*$/;
+const IPV6_CHARS_REGEX = /^[a-f0-9:]+$/;
+const PORT_REGEX = /^[0-9]+$/;
 
 function isValidPort(port: string): boolean {
+  if (!PORT_REGEX.test(port)) return false;
   const num = Number(port);
-  return (
-    port.length > 0 && [...port].every(ch => ch >= "0" && ch <= "9") && num >= 1 && num <= 65535
-  );
+  return num >= 1 && num <= 65535;
+}
+
+function isValidBracketedHost(hostPart: string): boolean {
+  const closeIdx = hostPart.indexOf("]");
+  if (closeIdx === -1) return false;
+
+  const ipv6 = hostPart.slice(1, closeIdx);
+  const rest = hostPart.slice(closeIdx + 1);
+  if (!IPV6_CHARS_REGEX.test(ipv6) || !isIPv6(ipv6)) return false;
+
+  if (rest === "") return true;
+  return rest.startsWith(":") && isValidPort(rest.slice(1));
 }
 
 function isValidHostPart(hostPart: string, hasPath: boolean): boolean {
+  if (hostPart.startsWith("[")) {
+    return isValidBracketedHost(hostPart);
+  }
+
   const [host, port, extra] = hostPart.split(":");
   if (extra !== undefined || (port !== undefined && !isValidPort(port))) return false;
-  if (!hasPath && port === undefined && !host.includes(".")) return false;
-  return host.split(".").every(label => isValidSegment(label, "-"));
+  if (!hasPath && port === undefined && !host.includes(".") && host !== "localhost") return false;
+  return DOMAIN_NAME_REGEX.test(host);
 }
 
 function isValidRegistryInfo(value: string): boolean {
@@ -119,7 +133,7 @@ function isValidRegistryInfo(value: string): boolean {
   const [hostPart, ...pathSegments] = value.split("/");
   return (
     isValidHostPart(hostPart, pathSegments.length > 0) &&
-    pathSegments.every(segment => isValidSegment(segment, "._-"))
+    pathSegments.every(segment => PATH_COMPONENT_REGEX.test(segment))
   );
 }
 

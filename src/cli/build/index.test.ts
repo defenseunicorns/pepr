@@ -301,8 +301,31 @@ describe("build CLI command", () => {
       });
 
       it.each([
+        "localhost",
+        "[::1]",
+        "[::1]:5000",
+        "[::1]:5000/team",
+        "[2001:db8::1]:5000/team",
+        "docker.io/user",
+        "127.0.0.1:5000",
+        "registry.example.com:5000/team",
+        "localhost:65535",
+        "docker.io/team-prod",
+        "docker.io/team--prod",
+        "docker.io/team_prod",
+        "docker.io/team__prod",
+        "docker.io/team.prod",
+      ])("should accept valid registry-info '%s'", async validValue => {
+        vi.spyOn(console, "info").mockImplementation(() => {});
+        await runProgramWithArgs([registryInfoFlag, validValue]);
+        expect(buildModule).toBeCalled();
+        expect(handleCustomImageBuild).toBeCalled();
+      });
+
+      it.each([
         "",
         " ",
+        "/",
         "docker.io/my user",
         "https://docker.io/user",
         "/docker.io/user",
@@ -313,8 +336,34 @@ describe("build CLI command", () => {
         "docker.io/user#tag",
         "docker.io/user?query",
         "localhost:abc",
+        "localhost:0",
+        "localhost:65536",
         "Docker.io/user",
         "any-randomstring",
+        "team..prod",
+        "team___prod",
+        "team._prod",
+        "_.team",
+        "team-",
+        "docker.io/team..prod",
+        "docker.io/team___prod",
+        "docker.io/team._prod",
+        "docker.io/team_.prod",
+        "docker.io/_.team",
+        "docker.io/team-",
+        "[::1",
+        "::1]",
+        "[::1]x",
+        "[]",
+        "[abc]",
+        "[:::]",
+        "[fe80::1%eth0]",
+        "[::ffff:127.0.0.1]",
+        "[::1]:",
+        "[::1]:abc",
+        "[::1]:0",
+        "[::1]:65536",
+        "[::1]:-1",
       ])("should reject invalid registry-info '%s' before building", async invalidValue => {
         await runProgramWithError([registryInfoFlag, invalidValue]);
         expect(stderrSpy).toHaveBeenCalledWith(
