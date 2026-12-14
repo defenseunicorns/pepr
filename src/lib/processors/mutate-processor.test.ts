@@ -24,7 +24,8 @@ import { Operation as JSONPatchOperation } from "fast-json-patch";
 import { Capability } from "../core/capability";
 import { MeasureWebhookTimeout } from "../telemetry/webhookTimeouts";
 import { decodeData } from "./decode-utils";
-import { shouldSkipRequest } from "../filter/filter";
+import { evaluateSkipRequest } from "../filter/filter";
+import Log from "../telemetry/logger";
 
 vi.mock("./decode-utils", () => ({
   decodeData: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock("../telemetry/logger", () => ({
   default: {
     info: vi.fn(),
     debug: vi.fn(),
+    warn: vi.fn(),
     error: vi.fn(),
   },
 }));
@@ -51,7 +53,7 @@ vi.mock("../telemetry/timeUtils", () => ({
 }));
 
 vi.mock("../filter/filter", () => ({
-  shouldSkipRequest: vi.fn(),
+  evaluateSkipRequest: vi.fn(),
 }));
 
 vi.mock("../utils");
@@ -338,7 +340,10 @@ describe("mutateProcessor", () => {
   });
 
   it("processes a binding when mutateCallback is present and not skipped", async () => {
-    vi.mocked(shouldSkipRequest).mockReturnValue("");
+    vi.mocked(evaluateSkipRequest).mockReturnValue({
+      reason: "",
+      skippedOnlyByUnassignedGenerateName: false,
+    });
 
     (decodeData as Mock).mockImplementation((wrappedReq: PeprMutateRequest<KubernetesObject>) => ({
       wrapped: wrappedReq,
@@ -369,5 +374,297 @@ describe("mutateProcessor", () => {
     expect(result.warnings).toBeDefined();
     expect(result.warnings!.length).toBeGreaterThan(0);
     expect(result.allowed).toBe(false);
+  });
+
+  describe("when a name-scoped mutating binding skips a generateName CREATE with empty metadata.name", () => {
+    beforeEach(async () => {
+      const actualFilter =
+        await vi.importActual<typeof import("../filter/filter")>("../filter/filter");
+      vi.mocked(evaluateSkipRequest).mockImplementation(actualFilter.evaluateSkipRequest);
+    });
+
+    it("emits a warn log instead of debug when skipped by WithName filter", async () => {
+      const mutateCallback = vi.fn() as Mock<MutateAction<GenericClass, KubernetesObject>>;
+      const testBinding: Binding = {
+        ...clone(defaultBinding),
+        filters: {
+          ...clone(defaultBinding.filters),
+          name: "demo",
+        },
+        mutateCallback,
+      };
+      const cap = {
+        name: "demo-cap",
+        bindings: [testBinding],
+        namespaces: [],
+      } as unknown as Capability;
+      const req: AdmissionRequest = {
+        ...clone(defaultAdmissionRequest),
+        name: "",
+        object: {
+          metadata: {
+            generateName: "demo-",
+          },
+        },
+      };
+      const reqMetadata = { uid: req.uid, namespace: "", name: "" };
+
+      const result = await mutateProcessor(config, [cap], req, reqMetadata);
+
+      expect(result.allowed).toBe(true);
+      expect(mutateCallback).not.toHaveBeenCalled();
+      expect(Log.warn).toHaveBeenCalledTimes(1);
+      expect(Log.warn).toHaveBeenCalledWith(
+        { ...reqMetadata, name: "demo-cap" },
+        expect.stringMatching(/demo-cap.*name 'demo'.*generateName 'demo-'.*validating binding/i),
+      );
+      expect(Log.debug).not.toHaveBeenCalledWith(
+        expect.stringContaining("Ignoring Admission Callback:"),
+      );
+    });
+
+    it("emits a warn log instead of debug when skipped by WithNameRegex filter", async () => {
+      const mutateCallback = vi.fn() as Mock<MutateAction<GenericClass, KubernetesObject>>;
+      const testBinding: Binding = {
+        ...clone(defaultBinding),
+        filters: {
+          ...clone(defaultBinding.filters),
+          regexName: "^demo-",
+        },
+        mutateCallback,
+      };
+      const cap = {
+        name: "regex-cap",
+        bindings: [testBinding],
+        namespaces: [],
+      } as unknown as Capability;
+      const req: AdmissionRequest = {
+        ...clone(defaultAdmissionRequest),
+        name: "",
+        object: {
+          metadata: {
+            name: "",
+            generateName: "demo-",
+          },
+        },
+      };
+      const reqMetadata = { uid: req.uid, namespace: "", name: "" };
+
+      const result = await mutateProcessor(config, [cap], req, reqMetadata);
+
+      expect(result.allowed).toBe(true);
+      expect(mutateCallback).not.toHaveBeenCalled();
+      expect(Log.warn).toHaveBeenCalledTimes(1);
+      expect(Log.warn).toHaveBeenCalledWith(
+        { ...reqMetadata, name: "regex-cap" },
+        expect.stringMatching(
+          /regex-cap.*name regex '\^demo-'.*generateName 'demo-'.*validating binding/i,
+        ),
+      );
+      expect(Log.debug).not.toHaveBeenCalledWith(
+        expect.stringContaining("Ignoring Admission Callback:"),
+      );
+    });
+
+    it("omits empty callback parentheses in warn message for anonymous mutateCallback", async () => {
+      const anonymousCallback = Object.defineProperty(
+        vi.fn() as Mock<MutateAction<GenericClass, KubernetesObject>>,
+        "name",
+        { value: "" },
+      );
+      const testBinding: Binding = {
+        ...clone(defaultBinding),
+        filters: { ...clone(defaultBinding.filters), name: "demo" },
+        mutateCallback: anonymousCallback,
+      };
+      const cap = {
+        name: "anon-cap",
+        bindings: [testBinding],
+        namespaces: [],
+      } as unknown as Capability;
+      const req: AdmissionRequest = {
+        ...clone(defaultAdmissionRequest),
+        name: "",
+        object: { metadata: { generateName: "demo-" } },
+      };
+
+      const result = await mutateProcessor(config, [cap], req, { uid: req.uid });
+
+      expect(result.allowed).toBe(true);
+      expect(Log.warn).toHaveBeenCalledWith(
+        { uid: req.uid, name: "anon-cap" },
+        expect.stringContaining("Skipping mutating binding in capability 'anon-cap'"),
+      );
+    });
+
+    it("keeps debug logging and does not warn on DELETE without req.object", async () => {
+      const mutateCallback = vi.fn() as Mock<MutateAction<GenericClass, KubernetesObject>>;
+      const testBinding: Binding = {
+        ...clone(defaultBinding),
+        event: Event.ANY,
+        filters: { ...clone(defaultBinding.filters), name: "demo" },
+        mutateCallback,
+      };
+      const cap = {
+        name: "del-cap",
+        bindings: [testBinding],
+        namespaces: [],
+      } as unknown as Capability;
+      const req = {
+        ...clone(defaultAdmissionRequest),
+        operation: Operation.DELETE,
+        object: undefined as unknown as KubernetesObject,
+        oldObject: { metadata: { generateName: "demo-" } },
+      };
+
+      const result = await mutateProcessor(config, [cap], req, {});
+
+      expect(result.allowed).toBe(true);
+      expect(mutateCallback).not.toHaveBeenCalled();
+      expect(Log.warn).not.toHaveBeenCalled();
+      expect(Log.debug).toHaveBeenCalledWith(
+        expect.stringContaining("Ignoring Admission Callback:"),
+      );
+    });
+
+    it("keeps debug logging when metadata.name is empty without metadata.generateName", async () => {
+      const mutateCallback = vi.fn() as Mock<MutateAction<GenericClass, KubernetesObject>>;
+      const testBinding: Binding = {
+        ...clone(defaultBinding),
+        filters: { ...clone(defaultBinding.filters), name: "demo" },
+        mutateCallback,
+      };
+      const cap = {
+        name: "no-gen-cap",
+        bindings: [testBinding],
+        namespaces: [],
+      } as unknown as Capability;
+      const req: AdmissionRequest = {
+        ...clone(defaultAdmissionRequest),
+        name: "",
+        object: { metadata: { name: "" } },
+      };
+
+      const result = await mutateProcessor(config, [cap], req, {});
+
+      expect(result.allowed).toBe(true);
+      expect(Log.warn).not.toHaveBeenCalled();
+      expect(Log.debug).toHaveBeenCalledWith(
+        expect.stringContaining("Ignoring Admission Callback:"),
+      );
+    });
+
+    it("keeps debug logging when both metadata.name and metadata.generateName are set", async () => {
+      const mutateCallback = vi.fn() as Mock<MutateAction<GenericClass, KubernetesObject>>;
+      const testBinding: Binding = {
+        ...clone(defaultBinding),
+        filters: { ...clone(defaultBinding.filters), name: "demo" },
+        mutateCallback,
+      };
+      const cap = {
+        name: "named-cap",
+        bindings: [testBinding],
+        namespaces: [],
+      } as unknown as Capability;
+      const req: AdmissionRequest = {
+        ...clone(defaultAdmissionRequest),
+        name: "other-123",
+        object: { metadata: { name: "other-123", generateName: "demo-" } },
+      };
+
+      const result = await mutateProcessor(config, [cap], req, {});
+
+      expect(result.allowed).toBe(true);
+      expect(Log.warn).not.toHaveBeenCalled();
+      expect(Log.debug).toHaveBeenCalledWith(
+        expect.stringContaining("Ignoring Admission Callback:"),
+      );
+    });
+
+    it("does not emit false warn when kind mismatches alongside generateName CREATE", async () => {
+      const mutateCallback = vi.fn() as Mock<MutateAction<GenericClass, KubernetesObject>>;
+      const testBinding: Binding = {
+        ...clone(defaultBinding),
+        kind: { group: "", version: "v1", kind: "ConfigMap" },
+        filters: { ...clone(defaultBinding.filters), name: "demo" },
+        mutateCallback,
+      };
+      const cap = {
+        name: "cm-cap",
+        bindings: [testBinding],
+        namespaces: [],
+      } as unknown as Capability;
+      const req: AdmissionRequest = {
+        ...clone(defaultAdmissionRequest),
+        kind: { group: "", version: "v1", kind: "Pod" },
+        name: "",
+        object: { metadata: { generateName: "demo-" } },
+      };
+
+      const result = await mutateProcessor(config, [cap], req, {});
+
+      expect(result.allowed).toBe(true);
+      expect(Log.warn).not.toHaveBeenCalled();
+      expect(Log.debug).toHaveBeenCalledWith(
+        expect.stringContaining("Ignoring Admission Callback:"),
+      );
+    });
+
+    it("does not emit false warn when namespace is ignored alongside regexName and generateName CREATE", async () => {
+      const mutateCallback = vi.fn() as Mock<MutateAction<GenericClass, KubernetesObject>>;
+      const testBinding: Binding = {
+        ...clone(defaultBinding),
+        filters: { ...clone(defaultBinding.filters), regexName: "^demo-" },
+        mutateCallback,
+      };
+      const cap = {
+        name: "ignored-ns-cap",
+        bindings: [testBinding],
+        namespaces: [],
+      } as unknown as Capability;
+      const req: AdmissionRequest = {
+        ...clone(defaultAdmissionRequest),
+        name: "",
+        object: { metadata: { namespace: "kube-system", generateName: "demo-" } },
+      };
+      config.alwaysIgnore = { namespaces: ["kube-system"] };
+
+      const result = await mutateProcessor(config, [cap], req, {});
+
+      expect(result.allowed).toBe(true);
+      expect(Log.warn).not.toHaveBeenCalled();
+      expect(Log.debug).toHaveBeenCalledWith(
+        expect.stringContaining("Ignoring Admission Callback:"),
+      );
+    });
+
+    it("does not emit false warn when event mismatches alongside generateName CREATE", async () => {
+      const mutateCallback = vi.fn() as Mock<MutateAction<GenericClass, KubernetesObject>>;
+      const testBinding: Binding = {
+        ...clone(defaultBinding),
+        event: Event.UPDATE,
+        filters: { ...clone(defaultBinding.filters), name: "demo" },
+        mutateCallback,
+      };
+      const cap = {
+        name: "update-cap",
+        bindings: [testBinding],
+        namespaces: [],
+      } as unknown as Capability;
+      const req: AdmissionRequest = {
+        ...clone(defaultAdmissionRequest),
+        operation: Operation.CREATE,
+        name: "",
+        object: { metadata: { generateName: "demo-" } },
+      };
+
+      const result = await mutateProcessor(config, [cap], req, {});
+
+      expect(result.allowed).toBe(true);
+      expect(Log.warn).not.toHaveBeenCalled();
+      expect(Log.debug).toHaveBeenCalledWith(
+        expect.stringContaining("Ignoring Admission Callback:"),
+      );
+    });
   });
 });

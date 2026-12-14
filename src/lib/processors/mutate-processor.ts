@@ -5,7 +5,7 @@ import jsonPatch from "fast-json-patch";
 import { KubernetesObject } from "kubernetes-fluent-client";
 import { MeasureWebhookTimeout } from "../telemetry/webhookTimeouts";
 import { Capability } from "../core/capability";
-import { shouldSkipRequest } from "../filter/filter";
+import { evaluateSkipRequest } from "../filter/filter";
 import { MutateResponse } from "../k8s";
 import { Binding } from "../types";
 import Log from "../telemetry/logger";
@@ -110,6 +110,20 @@ export async function processRequest(
   return { wrapped, response };
 }
 
+function logUnassignedGenerateNameSkip(bind: Bindable): void {
+  const label = bind.binding.mutateCallback?.name;
+  const actionLabel = label ? ` (${label})` : "";
+  const filterDetail = bind.binding.filters.name
+    ? `name '${bind.binding.filters.name}'`
+    : `name regex '${bind.binding.filters.regexName}'`;
+  const generateName = bind.req.object?.metadata?.generateName ?? "";
+
+  Log.warn(
+    bind.actMeta,
+    `Skipping mutating binding${actionLabel} in capability '${bind.name}' (${filterDetail}): metadata.name is empty while metadata.generateName '${generateName}' is set (name is not yet assigned during mutating admission). Consider using a validating binding if enforcement is needed.`,
+  );
+}
+
 /* eslint max-statements: ["warn", 25] */
 export async function mutateProcessor(
   config: ModuleConfig,
@@ -145,14 +159,18 @@ export async function mutateProcessor(
         return false;
       }
 
-      const shouldSkip = shouldSkipRequest(
+      const { reason, skippedOnlyByUnassignedGenerateName } = evaluateSkipRequest(
         bind.binding,
         bind.req,
         bind.namespaces,
         getIgnoreNamespaces(config),
       );
-      if (shouldSkip !== "") {
-        Log.debug(shouldSkip);
+      if (reason !== "") {
+        if (skippedOnlyByUnassignedGenerateName) {
+          logUnassignedGenerateNameSkip(bind);
+        } else {
+          Log.debug(reason);
+        }
         return false;
       }
 
