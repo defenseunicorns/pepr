@@ -18,6 +18,7 @@ import {
 } from "./build.helpers";
 import { buildModule, BuildModuleReturn } from "./buildModule";
 import Log from "../../lib/telemetry/logger";
+import { isIPv6 } from "net";
 import { resolve } from "path";
 import { warnIfAdminRbac } from "../rbacModeWarning";
 
@@ -89,6 +90,66 @@ async function generateDeploymentAssets(
   return assets;
 }
 
+// Docker distribution/reference grammar (lowercase):
+// - domainName: [a-z0-9] labels with internal hyphens, dot-separated
+// - pathComponent: [a-z0-9]+ separated by ".", "_", "__", or one or more "-"
+// - ipv6address: bracketed compressed/uncompressed IPv6 (no zone ID or IPv4-mapped)
+// - splitDockerDomain: when a "/" is present and the first segment has no ".", no ":",
+//   and is not "localhost", Docker treats it as a shorthand repository path component
+//   rather than a registry hostname.
+const DOMAIN_NAME_REGEX = /^[a-z0-9]+(?:-+[a-z0-9]+)*(?:\.[a-z0-9]+(?:-+[a-z0-9]+)*)*$/;
+const PATH_COMPONENT_REGEX = /^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*$/;
+const IPV6_CHARS_REGEX = /^[a-f0-9:]+$/;
+const PORT_REGEX = /^[0-9]+$/;
+
+function isValidPort(port: string): boolean {
+  if (!PORT_REGEX.test(port)) return false;
+  const num = Number(port);
+  return num >= 1 && num <= 65535;
+}
+
+function isValidBracketedHost(hostPart: string): boolean {
+  const closeIdx = hostPart.indexOf("]");
+  if (closeIdx === -1) return false;
+
+  const ipv6 = hostPart.slice(1, closeIdx);
+  const rest = hostPart.slice(closeIdx + 1);
+  if (!IPV6_CHARS_REGEX.test(ipv6) || !isIPv6(ipv6)) return false;
+
+  if (rest === "") return true;
+  return rest.startsWith(":") && isValidPort(rest.slice(1));
+}
+
+function isValidHostPart(hostPart: string): boolean {
+  if (hostPart.startsWith("[")) {
+    return isValidBracketedHost(hostPart);
+  }
+
+  const [host, port, extra] = hostPart.split(":");
+  if (extra !== undefined || (port !== undefined && !isValidPort(port))) return false;
+  if (port === undefined && !host.includes(".") && host !== "localhost") return false;
+  return DOMAIN_NAME_REGEX.test(host);
+}
+
+function isShorthandRepositoryPath(firstSegment: string, hasPath: boolean): boolean {
+  return (
+    hasPath &&
+    !firstSegment.includes(".") &&
+    !firstSegment.includes(":") &&
+    firstSegment !== "localhost"
+  );
+}
+
+function isValidRegistryInfo(value: string): boolean {
+  if (!value || value !== value.toLowerCase()) return false;
+  const [firstSegment, ...pathSegments] = value.split("/");
+  const isValidFirstSegment = isShorthandRepositoryPath(firstSegment, pathSegments.length > 0)
+    ? PATH_COMPONENT_REGEX.test(firstSegment)
+    : isValidHostPart(firstSegment);
+
+  return isValidFirstSegment && pathSegments.every(segment => PATH_COMPONENT_REGEX.test(segment));
+}
+
 export default function (program: Command): void {
   program
     .command("build")
@@ -146,7 +207,12 @@ export default function (program: Command): void {
         .choices(["manifest", "chart"])
         .default("manifest"),
     )
-    .action(async opts => {
+    .action(async (opts, command: Command) => {
+      if (opts.registryInfo !== undefined && !isValidRegistryInfo(opts.registryInfo)) {
+        command.error(
+          `error: option '-I, --registry-info <registry[/namespace]>' argument '${opts.registryInfo}' is invalid. Expected '<registry[/namespace]>' (e.g. docker.io/myuser, localhost:5000, registry.example.com).`,
+        );
+      }
       const outputDir = await createOutputDirectory(opts.output);
       const format = determineModuleFormat(resolve(process.cwd(), "package.json"));
 
