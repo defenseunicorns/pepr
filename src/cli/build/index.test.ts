@@ -315,6 +315,8 @@ describe("build CLI command", () => {
         "docker.io/team_prod",
         "docker.io/team__prod",
         "docker.io/team.prod",
+        "my_team/service",
+        "my__team/service",
       ])("should accept valid registry-info '%s'", async validValue => {
         vi.spyOn(console, "info").mockImplementation(() => {});
         await runProgramWithArgs([registryInfoFlag, validValue]);
@@ -340,6 +342,12 @@ describe("build CLI command", () => {
         "localhost:65536",
         "Docker.io/user",
         "any-randomstring",
+        "my_team",
+        "my___team/service",
+        "_my_team/service",
+        "my_team_/service",
+        "my_team:5000/service",
+        "my_team.example.com/service",
         "team..prod",
         "team___prod",
         "team._prod",

@@ -94,6 +94,9 @@ async function generateDeploymentAssets(
 // - domainName: [a-z0-9] labels with internal hyphens, dot-separated
 // - pathComponent: [a-z0-9]+ separated by ".", "_", "__", or one or more "-"
 // - ipv6address: bracketed compressed/uncompressed IPv6 (no zone ID or IPv4-mapped)
+// - splitDockerDomain: when a "/" is present and the first segment has no ".", no ":",
+//   and is not "localhost", Docker treats it as a shorthand repository path component
+//   rather than a registry hostname.
 const DOMAIN_NAME_REGEX = /^[a-z0-9]+(?:-+[a-z0-9]+)*(?:\.[a-z0-9]+(?:-+[a-z0-9]+)*)*$/;
 const PATH_COMPONENT_REGEX = /^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*$/;
 const IPV6_CHARS_REGEX = /^[a-f0-9:]+$/;
@@ -117,24 +120,34 @@ function isValidBracketedHost(hostPart: string): boolean {
   return rest.startsWith(":") && isValidPort(rest.slice(1));
 }
 
-function isValidHostPart(hostPart: string, hasPath: boolean): boolean {
+function isValidHostPart(hostPart: string): boolean {
   if (hostPart.startsWith("[")) {
     return isValidBracketedHost(hostPart);
   }
 
   const [host, port, extra] = hostPart.split(":");
   if (extra !== undefined || (port !== undefined && !isValidPort(port))) return false;
-  if (!hasPath && port === undefined && !host.includes(".") && host !== "localhost") return false;
+  if (port === undefined && !host.includes(".") && host !== "localhost") return false;
   return DOMAIN_NAME_REGEX.test(host);
+}
+
+function isShorthandRepositoryPath(firstSegment: string, hasPath: boolean): boolean {
+  return (
+    hasPath &&
+    !firstSegment.includes(".") &&
+    !firstSegment.includes(":") &&
+    firstSegment !== "localhost"
+  );
 }
 
 function isValidRegistryInfo(value: string): boolean {
   if (!value || value !== value.toLowerCase()) return false;
-  const [hostPart, ...pathSegments] = value.split("/");
-  return (
-    isValidHostPart(hostPart, pathSegments.length > 0) &&
-    pathSegments.every(segment => PATH_COMPONENT_REGEX.test(segment))
-  );
+  const [firstSegment, ...pathSegments] = value.split("/");
+  const isValidFirstSegment = isShorthandRepositoryPath(firstSegment, pathSegments.length > 0)
+    ? PATH_COMPONENT_REGEX.test(firstSegment)
+    : isValidHostPart(firstSegment);
+
+  return isValidFirstSegment && pathSegments.every(segment => PATH_COMPONENT_REGEX.test(segment));
 }
 
 export default function (program: Command): void {
