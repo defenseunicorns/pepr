@@ -165,7 +165,7 @@ export default function (program: Command): void {
     .addOption(
       new Option(
         "-I, --registry-info <registry[/namespace]>",
-        "Provide the image registry (and optional namespace) for building and pushing a custom WASM container. Requires authentication. Conflicts with --custom-image and --registry. Builds and pushes `'<registry[/namespace]>/custom-pepr-controller:<current-version>'` (e.g. docker.io/myuser, localhost:5000).",
+        "Deprecated: build and push your custom controller image separately, then use --custom-image. Provide the image registry (and optional namespace) for building and pushing a custom WASM container. Requires authentication. Conflicts with --custom-image and --registry. Builds and pushes `'<registry[/namespace]>/custom-pepr-controller:<current-version>'` (e.g. docker.io/myuser, localhost:5000).",
       ).conflicts(["customImage", "registry"]),
     )
     .option("-P, --with-pull-secret <name>", "Use image pull secret for controller Deployment.", "")
@@ -213,6 +213,11 @@ export default function (program: Command): void {
       if (opts.registryInfo !== undefined && !isValidRegistryInfo(opts.registryInfo)) {
         command.error(
           `error: option '-I, --registry-info <registry[/namespace]>' argument '${opts.registryInfo}' is invalid. Expected '<registry[/namespace]>' (e.g. docker.io/myuser, localhost:5000, registry.example.com).`,
+        );
+      }
+      if (opts.registryInfo !== undefined) {
+        Log.warn(
+          "The --registry-info (-I) flag is deprecated. Build and push your custom controller image separately, then use --custom-image <image>.",
         );
       }
       const outputDir = await createOutputDirectory(opts.output);

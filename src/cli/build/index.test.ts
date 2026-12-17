@@ -113,6 +113,7 @@ describe("build CLI command", () => {
     ).toHaveLength(1);
 
     expect(process.env.PEPR_CUSTOM_BUILD_NAME).toBeUndefined();
+    expect(Log.warn).not.toHaveBeenCalledWith(expect.stringContaining("--registry-info"));
   });
 
   it.each([[], ["--registry", "GitHub"]])(
@@ -292,6 +293,22 @@ describe("build CLI command", () => {
   describe.each([["-I"], ["--registry-info"]])(
     "when the registry info flag is set (%s)",
     registryInfoFlag => {
+      it.each([
+        { args: [], mode: "default" },
+        { args: ["--no-embed"], mode: "no-embed" },
+      ])("warns once about deprecation for $mode builds", async ({ args }) => {
+        await runProgramWithArgs([registryInfoFlag, "localhost:5000", ...args]);
+        const warnings = vi
+          .mocked(Log.warn)
+          .mock.calls.filter(([message]) => String(message).includes("--registry-info"));
+        expect(warnings).toEqual([
+          [
+            "The --registry-info (-I) flag is deprecated. Build and push your custom controller image separately, then use --custom-image <image>.",
+          ],
+        ]);
+        expect(buildModule).toHaveBeenCalled();
+      });
+
       it("should include zero additional files in build", async () => {
         vi.spyOn(console, "info").mockImplementation(() => {});
         await runProgramWithArgs([registryInfoFlag, "organization/username"]);
