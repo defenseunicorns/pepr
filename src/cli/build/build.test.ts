@@ -7,6 +7,7 @@ import {
   createOutputDirectory,
   handleValidCapabilityNames,
   handleCustomImageBuild,
+  checkIronBankImage,
   validImagePullSecret,
   assignImage,
   fileExists,
@@ -108,6 +109,7 @@ describe("assignImage", () => {
       customImage: "pepr:dev",
       registryInfo: "docker.io/defenseunicorns",
       peprVersion: mockPeprVersion,
+      registry: "my-registry",
     });
     expect(result).toBe("pepr:dev");
   });
@@ -117,8 +119,21 @@ describe("assignImage", () => {
       customImage: "",
       registryInfo: "docker.io/defenseunicorns",
       peprVersion: mockPeprVersion,
+      registry: "my-registry",
     });
     expect(result).toBe(`docker.io/defenseunicorns/custom-pepr-controller:1.0.0`);
+  });
+
+  it("should return IronBank image if registry is provided and others are not", () => {
+    const result = assignImage({
+      customImage: "",
+      registryInfo: "",
+      peprVersion: mockPeprVersion,
+      registry: "Iron Bank",
+    });
+    expect(result).toBe(
+      `registry1.dso.mil/ironbank/opensource/defenseunicorns/pepr/controller:v${mockPeprVersion}`,
+    );
   });
 
   it("should return an empty string if none of the conditions are met", () => {
@@ -126,6 +141,7 @@ describe("assignImage", () => {
       customImage: "",
       registryInfo: "",
       peprVersion: "",
+      registry: "",
     });
     expect(result).toBe("");
   });
@@ -135,6 +151,7 @@ describe("assignImage", () => {
       customImage: "",
       registryInfo: "localhost:5000",
       peprVersion: mockPeprVersion,
+      registry: "",
     });
     expect(result).toBe("localhost:5000/custom-pepr-controller:1.0.0");
   });
@@ -144,6 +161,7 @@ describe("assignImage", () => {
       customImage: "",
       registryInfo: "registry.example.com",
       peprVersion: mockPeprVersion,
+      registry: "",
     });
     expect(result).toBe("registry.example.com/custom-pepr-controller:1.0.0");
   });
@@ -247,6 +265,26 @@ describe("createOutputDirectory", () => {
     const result = await createOutputDirectory(outputDir);
     expect(mockedCreateDirectoryIfNotExists).toHaveBeenCalledWith("dist");
     expect(result).toBe("dist");
+  });
+});
+
+describe("checkIronBankImage", () => {
+  it("should return the Iron Bank image if the registry is Iron Bank", () => {
+    const registry = "Iron Bank";
+    const image = "ghcr.io/defenseunicorns/pepr/controller:v0.0.1";
+    const peprVersion = "0.0.1";
+    const result = checkIronBankImage(registry, image, peprVersion);
+    expect(result).toBe(
+      `registry1.dso.mil/ironbank/opensource/defenseunicorns/pepr/controller:v${peprVersion}`,
+    );
+  });
+
+  it("should return the image if the registry is not Iron Bank", () => {
+    const registry = "GitHub";
+    const image = "ghcr.io/defenseunicorns/pepr/controller:v0.0.1";
+    const peprVersion = "0.0.1";
+    const result = checkIronBankImage(registry, image, peprVersion);
+    expect(result).toBe(image);
   });
 });
 

@@ -129,6 +129,25 @@ describe("build CLI command", () => {
     },
   );
 
+  it.each([
+    {
+      args: ["--registry", "Iron Bank"],
+      image: "registry1.dso.mil/ironbank/opensource/defenseunicorns/pepr/controller:vsome version",
+    },
+    {
+      args: ["-r", "Iron Bank"],
+      image: "registry1.dso.mil/ironbank/opensource/defenseunicorns/pepr/controller:vsome version",
+    },
+  ])("uses controller image $image for $args", async ({ args, image }) => {
+    await runProgramWithArgs(args);
+    expect(generateYamlAndWriteToDisk).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assets: expect.objectContaining({ image }),
+      }),
+    );
+    expect(handleCustomImageBuild).not.toHaveBeenCalled();
+  });
+
   it("does not warn when scoped RBAC is generated", async () => {
     await runProgramWithArgs(["--rbac-mode", "scoped"]);
 
@@ -159,8 +178,8 @@ describe("build CLI command", () => {
       name: "registry",
       shortFlag: "-r",
       longFlag: "--registry",
-      enumValues: ["GitHub"],
-      invalidEnumValues: ["github", "iron bank", "Iron Bank"],
+      enumValues: ["GitHub", "Iron Bank"],
+      invalidEnumValues: ["github", "iron bank"],
     },
     {
       name: "rbac-mode",

@@ -2,11 +2,13 @@
 
 ## Unreleased
 
-### Breaking Changes
+### Bug Fixes
 
-**Release impact: Pepr 3.0.0 required.** Removing the documented `pepr build --registry "Iron Bank"` value breaks the public CLI contract: commands accepted in 2.x will fail argument validation. [SemVer §8](https://semver.org/#spec-item-8) requires a major version increment for incompatible public API changes, with minor and patch reset to zero. Release this removal in 3.0.0, rather than a 2.x minor or patch release. Default builds, `--registry GitHub`, `--custom-image`, and `--registry-info` retain their behavior.
+* Restore `pepr build --registry "Iron Bank"` and its registry1 controller image selection for 2.x compatibility, temporarily reverting the CLI changes in [#3500](https://github.com/defenseunicorns/pepr/pull/3500). The registry1 release/testing infrastructure remains removed.
 
-* Retire the `-registry1` / Iron Bank integration and `pepr build --registry "Iron Bank"`. Supported flavors are `-upstream` and `-unicorn`, with `v<version>` image tags in separate GHCR/UDS repositories. Remove the retired option to use upstream, or select an image with `--custom-image`, then rebuild and redeploy manifests. See the [migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) and [retirement follow-up](infra-agnostic-artifact-distribution.md#iron-bank-retirement). This CLI removal requires a breaking-change release; existing releases and published artifacts remain unchanged. ([#3499](https://github.com/defenseunicorns/pepr/issues/3499))
+## Upcoming Iron Bank retirement in Pepr 3.0.0
+
+The `--registry "Iron Bank"` choice remains available in 2.x and is planned for removal in 3.0.0. Before upgrading, remove the option to use the default upstream image, or replace it with `--custom-image` pointing to your chosen image, then rebuild and redeploy manifests. See the [migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) and [retirement follow-up](infra-agnostic-artifact-distribution.md#iron-bank-retirement). ([#3499](https://github.com/defenseunicorns/pepr/issues/3499))
 
 ## [2.0.9](https://github.com/defenseunicorns/pepr/compare/v2.0.8...v2.0.9) (2026-12-03)
 
