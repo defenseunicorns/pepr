@@ -15,9 +15,9 @@ Both flavors use `v<version>` tags for stable releases and `v<version>-nightly.<
 ## Iron Bank retirement
 
 > [!WARNING]
-> **Release coordination: Pepr 3.0.0 required.** The documented Iron Bank CLI choice is part of the public interface. Removing it breaks existing 2.x commands and requires a major release under [SemVer §8](https://semver.org/#spec-item-8). Notify module owners and downstream CI maintainers before release so they can migrate commands, image references, and credentials. Default image selection and retained upstream/Unicorn publishing are unchanged.
+> **CLI retirement planned for Pepr 3.0.0.** The documented `--registry "Iron Bank"` choice remains available in 2.x for compatibility. Its removal is deferred to 3.0.0 because it breaks existing build commands. Notify module owners and downstream CI maintainers before that release so they can migrate commands, image references, and credentials.
 
-The `-registry1` / Iron Bank publishing and testing path is retired. Pepr no longer offers `--registry "Iron Bank"`; follow the [CLI migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) before upgrading. Previously published artifacts and historical ADRs remain available.
+The `-registry1` / Iron Bank release and testing infrastructure remains retired, including the E2E workflow, setup action, and build helper. The 2.x CLI still accepts `--registry "Iron Bank"` and selects the registry1 controller image; this compatibility option does not resume publishing images to registry1. Follow the [CLI migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) before upgrading to 3.0.0. Previously published artifacts and historical ADRs remain available.
 
 Repository release and nightly scripts publish to GHCR and UDS only. Retirement of publishing in the external `repo1.dso.mil/dsop/opensource/defenseunicorns/pepr/controller` project is not verified by this repository change and must be coordinated with its owners. Track that confirmation and downstream migration in [#3499](https://github.com/defenseunicorns/pepr/issues/3499).
 

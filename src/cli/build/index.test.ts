@@ -113,6 +113,7 @@ describe("build CLI command", () => {
     ).toHaveLength(1);
 
     expect(process.env.PEPR_CUSTOM_BUILD_NAME).toBeUndefined();
+    expect(Log.warn).not.toHaveBeenCalledWith(expect.stringContaining("is deprecated"));
   });
 
   it.each([[], ["--registry", "GitHub"]])(
@@ -128,6 +129,25 @@ describe("build CLI command", () => {
       );
     },
   );
+
+  it.each([
+    {
+      args: ["--registry", "Iron Bank"],
+      image: "registry1.dso.mil/ironbank/opensource/defenseunicorns/pepr/controller:vsome version",
+    },
+    {
+      args: ["-r", "Iron Bank"],
+      image: "registry1.dso.mil/ironbank/opensource/defenseunicorns/pepr/controller:vsome version",
+    },
+  ])("uses controller image $image for $args", async ({ args, image }) => {
+    await runProgramWithArgs(args);
+    expect(generateYamlAndWriteToDisk).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assets: expect.objectContaining({ image }),
+      }),
+    );
+    expect(handleCustomImageBuild).not.toHaveBeenCalled();
+  });
 
   it("does not warn when scoped RBAC is generated", async () => {
     await runProgramWithArgs(["--rbac-mode", "scoped"]);
@@ -159,8 +179,8 @@ describe("build CLI command", () => {
       name: "registry",
       shortFlag: "-r",
       longFlag: "--registry",
-      enumValues: ["GitHub"],
-      invalidEnumValues: ["github", "iron bank", "Iron Bank"],
+      enumValues: ["GitHub", "Iron Bank"],
+      invalidEnumValues: ["github", "iron bank"],
     },
     {
       name: "rbac-mode",
@@ -270,6 +290,33 @@ describe("build CLI command", () => {
     },
   );
 
+  describe.each(["-r", "--registry"])("when the registry flag is set (%s)", registryFlag => {
+    it.each([
+      { registry: "GitHub", args: [], mode: "default" },
+      { registry: "Iron Bank", args: [], mode: "default" },
+      { registry: "GitHub", args: ["--no-embed"], mode: "no-embed" },
+      { registry: "Iron Bank", args: ["--no-embed"], mode: "no-embed" },
+    ])(
+      "only warns about Iron Bank deprecation for $registry with $mode builds",
+      async ({ registry, args }) => {
+        await runProgramWithArgs([registryFlag, registry, ...args]);
+        const warnings = vi
+          .mocked(Log.warn)
+          .mock.calls.filter(([message]) => String(message).includes("is deprecated"));
+        expect(warnings).toEqual(
+          registry === "Iron Bank"
+            ? [
+                [
+                  "The 'Iron Bank' value for --registry (-r) is deprecated and will no longer be accepted in Pepr 3.0.0. Use --registry GitHub or omit --registry to use the default upstream image, or select an image with --custom-image <image>.",
+                ],
+              ]
+            : [],
+        );
+        expect(buildModule).toHaveBeenCalled();
+      },
+    );
+  });
+
   describe.each([["-I"], ["--registry-info"]])(
     "when the registry info flag is set (%s)",
     registryInfoFlag => {
@@ -280,6 +327,7 @@ describe("build CLI command", () => {
         expect(createOutputDirectory).toBeCalled();
         expect(generateYamlAndWriteToDisk).toBeCalled();
         expect(handleCustomImageBuild).toBeCalled();
+        expect(Log.warn).not.toHaveBeenCalledWith(expect.stringContaining("is deprecated"));
 
         expect(Log.info).toHaveBeenCalledWith(
           expect.stringContaining("Including 0 files in controller image."),

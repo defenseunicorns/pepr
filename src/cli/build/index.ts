@@ -26,6 +26,7 @@ interface BuildOpts {
   customName?: string;
   customImage?: string;
   registryInfo?: string;
+  registry?: string;
   rbacMode?: string;
   timeout?: number;
   embed: boolean;
@@ -44,6 +45,7 @@ async function generateDeploymentAssets(
     customImage: opts.customImage,
     registryInfo: opts.registryInfo,
     peprVersion: cfg.pepr.peprVersion,
+    registry: opts.registry,
   });
 
   if (opts.timeout !== undefined) {
@@ -192,10 +194,10 @@ export default function (program: Command): void {
     .addOption(
       new Option(
         "-r, --registry <registry>",
-        "Container registry: Choose container registry for deployment manifests. Conflicts with --custom-image and --registry-info.",
+        "Container registry: Choose container registry for deployment manifests. The 'Iron Bank' value is deprecated and will no longer be accepted in Pepr 3.0.0. Use --registry GitHub or omit --registry to use the default upstream image, or use --custom-image. Conflicts with --custom-image and --registry-info.",
       )
         .conflicts(["customImage", "registryInfo"])
-        .choices(["GitHub"]),
+        .choices(["GitHub", "Iron Bank"]),
     )
     .option(
       "-t, --timeout <seconds>",
@@ -211,6 +213,11 @@ export default function (program: Command): void {
       if (opts.registryInfo !== undefined && !isValidRegistryInfo(opts.registryInfo)) {
         command.error(
           `error: option '-I, --registry-info <registry[/namespace]>' argument '${opts.registryInfo}' is invalid. Expected '<registry[/namespace]>' (e.g. docker.io/myuser, localhost:5000, registry.example.com).`,
+        );
+      }
+      if (opts.registry === "Iron Bank") {
+        Log.warn(
+          "The 'Iron Bank' value for --registry (-r) is deprecated and will no longer be accepted in Pepr 3.0.0. Use --registry GitHub or omit --registry to use the default upstream image, or select an image with --custom-image <image>.",
         );
       }
       const outputDir = await createOutputDirectory(opts.output);
