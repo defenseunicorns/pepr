@@ -165,7 +165,7 @@ export default function (program: Command): void {
     .addOption(
       new Option(
         "-I, --registry-info <registry[/namespace]>",
-        "Deprecated: build and push your custom controller image separately, then use --custom-image. Provide the image registry (and optional namespace) for building and pushing a custom WASM container. Requires authentication. Conflicts with --custom-image and --registry. Builds and pushes `'<registry[/namespace]>/custom-pepr-controller:<current-version>'` (e.g. docker.io/myuser, localhost:5000).",
+        "Provide the image registry (and optional namespace) for building and pushing a custom WASM container. Requires authentication. Conflicts with --custom-image and --registry. Builds and pushes `'<registry[/namespace]>/custom-pepr-controller:<current-version>'` (e.g. docker.io/myuser, localhost:5000).",
       ).conflicts(["customImage", "registry"]),
     )
     .option("-P, --with-pull-secret <name>", "Use image pull secret for controller Deployment.", "")
@@ -194,7 +194,7 @@ export default function (program: Command): void {
     .addOption(
       new Option(
         "-r, --registry <registry>",
-        "Container registry: Choose container registry for deployment manifests. Conflicts with --custom-image and --registry-info.",
+        "Deprecated: omit this flag to use the default upstream image, or use --custom-image. Container registry: Choose container registry for deployment manifests. Conflicts with --custom-image and --registry-info.",
       )
         .conflicts(["customImage", "registryInfo"])
         .choices(["GitHub", "Iron Bank"]),
@@ -215,9 +215,9 @@ export default function (program: Command): void {
           `error: option '-I, --registry-info <registry[/namespace]>' argument '${opts.registryInfo}' is invalid. Expected '<registry[/namespace]>' (e.g. docker.io/myuser, localhost:5000, registry.example.com).`,
         );
       }
-      if (opts.registryInfo !== undefined) {
+      if (opts.registry !== undefined) {
         Log.warn(
-          "The --registry-info (-I) flag is deprecated. Build and push your custom controller image separately, then use --custom-image <image>.",
+          "The --registry (-r) flag is deprecated. Omit it to use the default upstream image, or use --custom-image <image>.",
         );
       }
       const outputDir = await createOutputDirectory(opts.output);

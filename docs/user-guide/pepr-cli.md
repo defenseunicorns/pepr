@@ -29,14 +29,14 @@ Build a Pepr Module for deployment.
 **Options:**
 
 - `-M, --rbac-mode <mode>` - Override module config and set RBAC mode. (choices: "admin", "scoped")
-- `-I, --registry-info <registry[/namespace]>` - **Deprecated.** Build and push your custom controller image separately, then use `--custom-image <image>`. Provide the image registry (and optional namespace) for building and pushing a custom WASM container. Requires authentication. Conflicts with --custom-image and --registry. Builds and pushes `'<registry[/namespace]>/custom-pepr-controller:<current-version>'` (e.g. docker.io/myuser, localhost:5000).
+- `-I, --registry-info <registry[/namespace]>` - Provide the image registry (and optional namespace) for building and pushing a custom WASM container. Requires authentication. Conflicts with --custom-image and --registry. Builds and pushes `'<registry[/namespace]>/custom-pepr-controller:<current-version>'` (e.g. docker.io/myuser, localhost:5000).
 - `-P, --with-pull-secret <name>` - Use image pull secret for controller Deployment. (default: "")
 - `-c, --custom-name <name>` - Set name for zarf component and service monitors in helm charts.
 - `-e, --entry-point <file>` - Specify the entry point file to build with. (default: pepr.ts)
 - `-i, --custom-image <image>` - Specify a custom image with version for deployments. Conflicts with --registry-info and --registry. Example: 'docker.io/username/custom-pepr-controller:v1.0.0'
 - `-n, --no-embed` - Disable embedding of deployment files into output module. Useful when creating library modules intended solely for reuse/distribution via NPM.
 - `-o, --output <directory>` - Set output directory. (default: "dist")
-- `-r, --registry <registry>` - Container registry: Choose container registry for deployment manifests. Conflicts with --custom-image and --registry-info. (choices: "GitHub", "Iron Bank")
+- `-r, --registry <registry>` - **Deprecated.** Omit this flag to use the default upstream image, or use `--custom-image <image>`. Container registry: Choose container registry for deployment manifests. Conflicts with --custom-image and --registry-info. (choices: "GitHub", "Iron Bank")
 - `-t, --timeout <seconds>` - How long the API server should wait for a webhook to respond before treating the call as a failure.
 - `-z, --zarf <manifest|chart>` - Set Zarf package type (choices: "manifest", "chart", default: "manifest")
 - `-h, --help` - display help for command

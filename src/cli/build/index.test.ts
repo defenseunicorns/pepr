@@ -113,7 +113,7 @@ describe("build CLI command", () => {
     ).toHaveLength(1);
 
     expect(process.env.PEPR_CUSTOM_BUILD_NAME).toBeUndefined();
-    expect(Log.warn).not.toHaveBeenCalledWith(expect.stringContaining("--registry-info"));
+    expect(Log.warn).not.toHaveBeenCalledWith(expect.stringContaining("is deprecated"));
   });
 
   it.each([[], ["--registry", "GitHub"]])(
@@ -290,25 +290,32 @@ describe("build CLI command", () => {
     },
   );
 
-  describe.each([["-I"], ["--registry-info"]])(
-    "when the registry info flag is set (%s)",
-    registryInfoFlag => {
-      it.each([
-        { args: [], mode: "default" },
-        { args: ["--no-embed"], mode: "no-embed" },
-      ])("warns once about deprecation for $mode builds", async ({ args }) => {
-        await runProgramWithArgs([registryInfoFlag, "localhost:5000", ...args]);
+  describe.each(["-r", "--registry"])("when the registry flag is set (%s)", registryFlag => {
+    it.each([
+      { registry: "GitHub", args: [], mode: "default" },
+      { registry: "Iron Bank", args: [], mode: "default" },
+      { registry: "GitHub", args: ["--no-embed"], mode: "no-embed" },
+      { registry: "Iron Bank", args: ["--no-embed"], mode: "no-embed" },
+    ])(
+      "warns once about deprecation for $registry with $mode builds",
+      async ({ registry, args }) => {
+        await runProgramWithArgs([registryFlag, registry, ...args]);
         const warnings = vi
           .mocked(Log.warn)
-          .mock.calls.filter(([message]) => String(message).includes("--registry-info"));
+          .mock.calls.filter(([message]) => String(message).includes("is deprecated"));
         expect(warnings).toEqual([
           [
-            "The --registry-info (-I) flag is deprecated. Build and push your custom controller image separately, then use --custom-image <image>.",
+            "The --registry (-r) flag is deprecated. Omit it to use the default upstream image, or use --custom-image <image>.",
           ],
         ]);
         expect(buildModule).toHaveBeenCalled();
-      });
+      },
+    );
+  });
 
+  describe.each([["-I"], ["--registry-info"]])(
+    "when the registry info flag is set (%s)",
+    registryInfoFlag => {
       it("should include zero additional files in build", async () => {
         vi.spyOn(console, "info").mockImplementation(() => {});
         await runProgramWithArgs([registryInfoFlag, "organization/username"]);
@@ -316,6 +323,7 @@ describe("build CLI command", () => {
         expect(createOutputDirectory).toBeCalled();
         expect(generateYamlAndWriteToDisk).toBeCalled();
         expect(handleCustomImageBuild).toBeCalled();
+        expect(Log.warn).not.toHaveBeenCalledWith(expect.stringContaining("is deprecated"));
 
         expect(Log.info).toHaveBeenCalledWith(
           expect.stringContaining("Including 0 files in controller image."),
