@@ -8,6 +8,46 @@
 
 * Retire the `-registry1` / Iron Bank integration and `pepr build --registry "Iron Bank"`. Supported flavors are `-upstream` and `-unicorn`, with `v<version>` image tags in separate GHCR/UDS repositories. Remove the retired option to use upstream, or select an image with `--custom-image`, then rebuild and redeploy manifests. See the [migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) and [retirement follow-up](infra-agnostic-artifact-distribution.md#iron-bank-retirement). This CLI removal requires a breaking-change release; existing releases and published artifacts remain unchanged. ([#3499](https://github.com/defenseunicorns/pepr/issues/3499))
 
+## [2.1.0](https://github.com/defenseunicorns/pepr/compare/v2.0.9...v2.1.0) (2026-12-17)
+
+
+### Features
+
+* warn when mutating name filter skips generateName CREATE ([#3513](https://github.com/defenseunicorns/pepr/issues/3513)) ([513b640](https://github.com/defenseunicorns/pepr/commit/513b64023e4fa34cff541263122c39b25bd983e1))
+
+
+### Bug Fixes
+
+* scope webhook chart value replacements to their YAML keys ([#3506](https://github.com/defenseunicorns/pepr/issues/3506)) ([736dc58](https://github.com/defenseunicorns/pepr/commit/736dc58744613bb5e9e6890ea71947a37251aade))
+* validate --registry-info format before building the controller image ([#3511](https://github.com/defenseunicorns/pepr/issues/3511)) ([be35b49](https://github.com/defenseunicorns/pepr/commit/be35b49d82ba0a0640b0ed1fd99c99febfcbaad5))
+
+
+### Documentation
+
+* announce Iron Bank retirement in Pepr 3.0.0 ([#3501](https://github.com/defenseunicorns/pepr/issues/3501)) ([80febd9](https://github.com/defenseunicorns/pepr/commit/80febd907c8337fc543d0b1b17bd1fa5a017c2a1))
+
+
+### Dependencies
+
+* bump googleapis/release-please-action from 5.0.0 to 5.0.2 in the actions-minor-patch group ([#3521](https://github.com/defenseunicorns/pepr/issues/3521)) ([1aae1f8](https://github.com/defenseunicorns/pepr/commit/1aae1f8c1b75f59a0ad0e9fc67b1495639638d56))
+* bump kubernetes-fluent-client from 3.12.8 to 3.12.9 ([#3524](https://github.com/defenseunicorns/pepr/issues/3524)) ([6d80ae8](https://github.com/defenseunicorns/pepr/commit/6d80ae80382df489ffeb26ccbdf0f0b7e7554a57))
+* bump the actions-minor-patch group across 1 directory with 2 updates ([#3510](https://github.com/defenseunicorns/pepr/issues/3510)) ([f4fd0f0](https://github.com/defenseunicorns/pepr/commit/f4fd0f0b4785a60bb124fe3acb19af93fe7efd5c))
+* bump the codeql-action group with 4 updates ([#3522](https://github.com/defenseunicorns/pepr/issues/3522)) ([6aa4c6d](https://github.com/defenseunicorns/pepr/commit/6aa4c6d1091a0aa66eec344e09bfe46315572506))
+* **deps-dev:** bump the development-dependencies group across 1 directory with 6 updates ([#3504](https://github.com/defenseunicorns/pepr/issues/3504)) ([4526c56](https://github.com/defenseunicorns/pepr/commit/4526c5623d70faa575bc952f35d45f3ef1ed1931))
+* **deps-dev:** bump the development-dependencies group with 2 updates ([#3509](https://github.com/defenseunicorns/pepr/issues/3509)) ([a4670b8](https://github.com/defenseunicorns/pepr/commit/a4670b87956413f6c387ee564ea0b0bd536249ea))
+* **deps-dev:** bump the development-dependencies group with 2 updates ([#3517](https://github.com/defenseunicorns/pepr/issues/3517)) ([24bb823](https://github.com/defenseunicorns/pepr/commit/24bb823529ef169b61c2d1ca5b53d0384e9033cf))
+* **deps-dev:** bump the development-dependencies group with 2 updates ([#3520](https://github.com/defenseunicorns/pepr/issues/3520)) ([702fe77](https://github.com/defenseunicorns/pepr/commit/702fe7755064ecb8a3e424c1246e53a67d05ea9b))
+* **deps:** bump fast-json-patch from 3.1.2 to 3.1.3 in the production-dependencies group ([#3519](https://github.com/defenseunicorns/pepr/issues/3519)) ([84a532d](https://github.com/defenseunicorns/pepr/commit/84a532dd23554eab7c349d5135b5aeec4f0a7f38))
+* **deps:** bump the production-dependencies group with 2 updates ([#3503](https://github.com/defenseunicorns/pepr/issues/3503)) ([d95af6c](https://github.com/defenseunicorns/pepr/commit/d95af6c2a2d5f2e6de0aa3a38fcef9056c9415c6))
+* **deps:** bump the production-dependencies group with 2 updates ([#3516](https://github.com/defenseunicorns/pepr/issues/3516)) ([e0a4ca1](https://github.com/defenseunicorns/pepr/commit/e0a4ca1c76bff386e1a1c1e8c0d1d80f11cebc4a))
+* **docker:** bump defenseunicorns.com/node in / ([#3498](https://github.com/defenseunicorns/pepr/issues/3498)) ([68fd9aa](https://github.com/defenseunicorns/pepr/commit/68fd9aa9378a2c9d9230e9d5ab1743f1afa3436b))
+* **docker:** bump defenseunicorns.com/node in / ([#3507](https://github.com/defenseunicorns/pepr/issues/3507)) ([41d82c0](https://github.com/defenseunicorns/pepr/commit/41d82c0587308a8608b71437c7d00b9ab8c53880))
+* **docker:** bump defenseunicorns.com/node in / ([#3508](https://github.com/defenseunicorns/pepr/issues/3508)) ([3361383](https://github.com/defenseunicorns/pepr/commit/3361383401cfbf448bd52dc5346d0fd87c39291e))
+* **docker:** bump defenseunicorns.com/node in / ([#3512](https://github.com/defenseunicorns/pepr/issues/3512)) ([6b809d4](https://github.com/defenseunicorns/pepr/commit/6b809d44ffa73dce095bdc8b45db7784b2e05b5b))
+* **docker:** bump defenseunicorns.com/node in / ([#3514](https://github.com/defenseunicorns/pepr/issues/3514)) ([8638fc1](https://github.com/defenseunicorns/pepr/commit/8638fc1f352150b149b763a5e3dfa00a68ea0900))
+* **docker:** bump defenseunicorns.com/node in / ([#3515](https://github.com/defenseunicorns/pepr/issues/3515)) ([46ae020](https://github.com/defenseunicorns/pepr/commit/46ae020ea8d78efdcccc208c1a84b77adc075b02))
+* **docker:** bump defenseunicorns.com/node in / ([#3518](https://github.com/defenseunicorns/pepr/issues/3518)) ([761539b](https://github.com/defenseunicorns/pepr/commit/761539b9c7788950767c9570fea931f917b8d0fd))
+
 ## [2.0.9](https://github.com/defenseunicorns/pepr/compare/v2.0.8...v2.0.9) (2026-12-03)
 
 
