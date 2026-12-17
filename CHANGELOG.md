@@ -8,6 +8,13 @@
 
 * Retire the `-registry1` / Iron Bank integration and `pepr build --registry "Iron Bank"`. Supported flavors are `-upstream` and `-unicorn`, with `v<version>` image tags in separate GHCR/UDS repositories. Remove the retired option to use upstream, or select an image with `--custom-image`, then rebuild and redeploy manifests. See the [migration guidance](docs/user-guide/pepr-cli.md#controller-image-flavors) and [retirement follow-up](infra-agnostic-artifact-distribution.md#iron-bank-retirement). This CLI removal requires a breaking-change release; existing releases and published artifacts remain unchanged. ([#3499](https://github.com/defenseunicorns/pepr/issues/3499))
 
+## [2.1.1](https://github.com/defenseunicorns/pepr/compare/v2.1.0...v2.1.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **docs:** corrected broken link ([#3525](https://github.com/defenseunicorns/pepr/issues/3525)) ([e5c2d1f](https://github.com/defenseunicorns/pepr/commit/e5c2d1fb558ee31b7eb41ccf40afaeaf1414d237))
+
 ## [2.1.0](https://github.com/defenseunicorns/pepr/compare/v2.0.9...v2.1.0) (2026-12-17)
 
 
