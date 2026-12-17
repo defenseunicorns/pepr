@@ -297,17 +297,21 @@ describe("build CLI command", () => {
       { registry: "GitHub", args: ["--no-embed"], mode: "no-embed" },
       { registry: "Iron Bank", args: ["--no-embed"], mode: "no-embed" },
     ])(
-      "warns once about deprecation for $registry with $mode builds",
+      "only warns about Iron Bank deprecation for $registry with $mode builds",
       async ({ registry, args }) => {
         await runProgramWithArgs([registryFlag, registry, ...args]);
         const warnings = vi
           .mocked(Log.warn)
           .mock.calls.filter(([message]) => String(message).includes("is deprecated"));
-        expect(warnings).toEqual([
-          [
-            "The --registry (-r) flag is deprecated. The 'Iron Bank' option will no longer be supported in Pepr 3.0.0. Omit this flag to use the default upstream image, or use --custom-image <image>.",
-          ],
-        ]);
+        expect(warnings).toEqual(
+          registry === "Iron Bank"
+            ? [
+                [
+                  "The 'Iron Bank' value for --registry (-r) is deprecated and will no longer be accepted in Pepr 3.0.0. Use --registry GitHub or omit --registry to use the default upstream image, or select an image with --custom-image <image>.",
+                ],
+              ]
+            : [],
+        );
         expect(buildModule).toHaveBeenCalled();
       },
     );
