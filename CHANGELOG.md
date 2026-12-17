@@ -8,7 +8,7 @@
 
 ### Deprecations
 
-* Deprecate `pepr build --registry` (`-r`) and warn when used. Omit the flag to use the default upstream image, or select an image with `--custom-image <image>`.
+* Deprecate `pepr build --registry` (`-r`) and warn when used that the "Iron Bank" option will no longer be supported in Pepr 3.0.0. Omit the flag to use the default upstream image, or select an image with `--custom-image <image>`.
 
 ## Upcoming Iron Bank retirement in Pepr 3.0.0
 

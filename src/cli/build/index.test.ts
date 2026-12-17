@@ -305,7 +305,7 @@ describe("build CLI command", () => {
           .mock.calls.filter(([message]) => String(message).includes("is deprecated"));
         expect(warnings).toEqual([
           [
-            "The --registry (-r) flag is deprecated. Omit it to use the default upstream image, or use --custom-image <image>.",
+            "The --registry (-r) flag is deprecated. The 'Iron Bank' option will no longer be supported in Pepr 3.0.0. Omit this flag to use the default upstream image, or use --custom-image <image>.",
           ],
         ]);
         expect(buildModule).toHaveBeenCalled();

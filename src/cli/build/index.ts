@@ -194,7 +194,7 @@ export default function (program: Command): void {
     .addOption(
       new Option(
         "-r, --registry <registry>",
-        "Deprecated: omit this flag to use the default upstream image, or use --custom-image. Container registry: Choose container registry for deployment manifests. Conflicts with --custom-image and --registry-info.",
+        "Deprecated: the 'Iron Bank' option will no longer be supported in Pepr 3.0.0. Omit this flag to use the default upstream image, or use --custom-image. Container registry: Choose container registry for deployment manifests. Conflicts with --custom-image and --registry-info.",
       )
         .conflicts(["customImage", "registryInfo"])
         .choices(["GitHub", "Iron Bank"]),
@@ -217,7 +217,7 @@ export default function (program: Command): void {
       }
       if (opts.registry !== undefined) {
         Log.warn(
-          "The --registry (-r) flag is deprecated. Omit it to use the default upstream image, or use --custom-image <image>.",
+          "The --registry (-r) flag is deprecated. The 'Iron Bank' option will no longer be supported in Pepr 3.0.0. Omit this flag to use the default upstream image, or use --custom-image <image>.",
         );
       }
       const outputDir = await createOutputDirectory(opts.output);
