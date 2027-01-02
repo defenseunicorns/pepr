@@ -3,13 +3,12 @@
 
 import { Operation } from "kubernetes-fluent-client";
 import { K8s } from "kubernetes-fluent-client";
-import { startsWith } from "ramda";
 
 import { Capability } from "../core/capability";
 import { Store } from "../k8s";
 import Log, { redactedPatch, redactedStore } from "../telemetry/logger";
 import { DataOp, DataSender, DataStore, Storage } from "../core/storage";
-import { fillStoreCache, sendUpdatesAndFlushCache } from "./storeCache";
+import { fillStoreCache, sendUpdatesAndFlushCache, storeKeyOwner } from "./storeCache";
 import { migrateAndSetupWatch } from "./migrateStore";
 
 const namespace = "pepr-system";
@@ -86,17 +85,17 @@ export class StoreController {
       const data: DataStore = store.data || {};
 
       // Loop over each stored capability
-      for (const name of Object.keys(this.#stores)) {
+      const capabilityNames = Object.keys(this.#stores);
+      for (const name of capabilityNames) {
         // Get the prefix offset for the keys
         const offset = `${name}-`.length;
 
-        // Get any keys that match the capability name prefix
+        // Get any keys that belong to the capability
         const filtered: DataStore = {};
 
         // Loop over each key in the secret
         for (const key of Object.keys(data)) {
-          // Match on the capability name as a prefix
-          if (startsWith(name, key)) {
+          if (storeKeyOwner(key, capabilityNames) === name) {
             // Strip the prefix and store the value
             filtered[key.slice(offset)] = data[key];
           }

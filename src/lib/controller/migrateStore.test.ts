@@ -103,6 +103,31 @@ describe("migrateAndSetupWatch", () => {
     );
   });
 
+  it("should not migrate keys of a capability whose name starts with another capability's name", async () => {
+    await migrateAndSetupWatch({
+      ...storeMigrationData,
+      store: {
+        ...storeMigrationData.store,
+        data: {
+          "billing-owner": "team-a",
+          "billing-audit-v2-last-seen": "2027-01-01",
+          "billing-audit-count": "3",
+        },
+      },
+      stores: { billing: new Storage(), "billing-audit": new Storage() },
+    });
+    const [actualCache] = (storeCache.sendUpdatesAndFlushCache as Mock).mock.calls[0] as [
+      Record<string, Operation>,
+    ];
+
+    expect(Object.values(actualCache)).toEqual([
+      { op: "remove", path: "/data/billing-owner" },
+      { op: "add", path: "/data/billing-v2-owner", value: "team-a" },
+      { op: "remove", path: "/data/billing-audit-count" },
+      { op: "add", path: "/data/billing-audit-v2-count", value: "3" },
+    ]);
+  });
+
   it("should call sendUpdatesAndFlushCache with correct name and namespace", async () => {
     const sendUpdateAndFlushCacheMock = vi.mocked(storeCache.sendUpdatesAndFlushCache);
     await migrateAndSetupWatch(storeMigrationData);

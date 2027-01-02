@@ -4,7 +4,7 @@ import Log, { redactedStore } from "../telemetry/logger";
 import { K8s } from "kubernetes-fluent-client";
 import { Store } from "../k8s";
 import { Operation } from "kubernetes-fluent-client";
-import { fillStoreCache, sendUpdatesAndFlushCache } from "./storeCache";
+import { fillStoreCache, sendUpdatesAndFlushCache, storeKeyOwner } from "./storeCache";
 
 export interface StoreMigration {
   name: string;
@@ -30,14 +30,15 @@ export async function migrateAndSetupWatch(storeData: StoreMigration): Promise<v
   const data: DataStore = store.data;
   let storeCache: Record<string, Operation> = {};
 
-  for (const name of Object.keys(stores)) {
+  const capabilityNames = Object.keys(stores);
+  for (const name of capabilityNames) {
     // Get the prefix offset for the keys
     const offset = `${name}-`.length;
 
     // Loop over each key in the store
     for (const key of Object.keys(data)) {
-      // Match on the capability name as a prefix for non v2 keys
-      if (startsWith(name, key) && !startsWith(`${name}-v2`, key)) {
+      // Match on the capability that owns the key for non v2 keys
+      if (storeKeyOwner(key, capabilityNames) === name && !startsWith(`${name}-v2`, key)) {
         // populate migrate cache
         storeCache = fillStoreCache(storeCache, name, "remove", {
           key: [key.slice(offset)],
