@@ -1,5 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fillStoreCache, sendUpdatesAndFlushCache, updateCacheID } from "./storeCache";
+import {
+  fillStoreCache,
+  sendUpdatesAndFlushCache,
+  storeKeyOwner,
+  updateCacheID,
+} from "./storeCache";
 import { Operation } from "fast-json-patch";
 import { GenericClass, K8s, KubernetesObject, type K8sInit } from "kubernetes-fluent-client";
 import Log from "../telemetry/logger";
@@ -173,6 +178,21 @@ describe("StoreCache", () => {
         const result = await sendUpdatesAndFlushCache(cache, "some namespace", "some name");
         expect(result).toStrictEqual(cache);
       });
+    });
+  });
+
+  describe("storeKeyOwner", () => {
+    const names = ["billing", "billing-audit"];
+
+    it.each([
+      ["billing-v2-owner", "billing"],
+      ["billing-audit-v2-last-seen", "billing-audit"],
+      ["billing-audit-count", "billing-audit"],
+      ["billings-v2-owner", undefined],
+      ["__pepr_do_not_delete__", undefined],
+    ])("should resolve %s to %s", (key, owner) => {
+      expect(storeKeyOwner(key, names)).toBe(owner);
+      expect(storeKeyOwner(key, [...names].reverse())).toBe(owner);
     });
   });
 

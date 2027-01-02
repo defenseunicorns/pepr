@@ -17,6 +17,7 @@ vi.mock("../telemetry/logger", () => ({
     info: vi.fn(),
     debug: vi.fn(),
   },
+  redactedStore: vi.fn(x => x),
 }));
 
 describe("StoreController", () => {
@@ -127,6 +128,36 @@ describe("StoreController", () => {
       expect(mockK8s).toHaveBeenCalled();
       // K8s(Store).Watch() mock - setupWatch
       expect(mockK8s).toHaveBeenCalled();
+    });
+  });
+
+  describe("PeprStore receive", () => {
+    it("should give each capability only its own keys when one name starts with another", async () => {
+      const billing = new Capability({ ...capabilityConfig, name: "billing" });
+      const audit = new Capability({ ...capabilityConfig, name: "billing-audit" });
+      const mockImplementation = createMockImplementation();
+      mockImplementation.InNamespace.mockReturnValue({
+        Get: vi.fn().mockResolvedValue({ data: {} }),
+      });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      mockK8s.mockImplementation(() => mockImplementation as any);
+
+      new StoreController([billing, audit], `pepr-test-store`, () => {});
+      await vi.advanceTimersByTimeAsync(3000);
+
+      const billingData = vi.fn();
+      const auditData = vi.fn();
+      billing.Store.subscribe(billingData);
+      audit.Store.subscribe(auditData);
+
+      const receive = mockImplementation.Watch.mock.calls[0] as unknown as [(s: Store) => void];
+      receive[0]({
+        data: { "billing-v2-owner": "team-a", "billing-audit-v2-last-seen": "2027-01-01" },
+      } as unknown as Store);
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(billingData).toHaveBeenCalledWith({ "v2-owner": "team-a" });
+      expect(auditData).toHaveBeenCalledWith({ "v2-last-seen": "2027-01-01" });
     });
   });
 });

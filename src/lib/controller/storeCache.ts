@@ -66,6 +66,16 @@ export const fillStoreCache = (
   return cache;
 };
 
+/**
+ * Get the capability a store key belongs to. One capability name can prefix another
+ * (billing, billing-audit), so the longest matching name owns the key.
+ */
+export function storeKeyOwner(key: string, capabilityNames: string[]): string | undefined {
+  return capabilityNames
+    .filter(name => key === name || key.startsWith(`${name}-`))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
 export function updateCacheID(payload: Operation[]): Operation[] {
   payload.push({
     op: "replace",
